@@ -20,15 +20,20 @@ from investments.money import Money
 
 class ExchangeRatesRUB:
     _year_from: int
+    _sandbox_mode: bool
     _cache_dir: Optional[str]
     _frames_loaded: Dict[str, pandas.DataFrame]
 
-    def __init__(self, year_from: int = 2000, cache_dir: str = None):
+    def __init__(self, year_from: int = 2000, cache_dir: str = None, sandbox_mode: bool = False):
         self._year_from = year_from
         self._cache_dir = cache_dir
+        self._sandbox_mode = sandbox_mode
         self._frames_loaded = {}
 
     def get_rate(self, currency: Currency, dt: datetime.datetime) -> Money:
+        if self._sandbox_mode:
+            return Money(1, Currency.RUB)
+
         if currency is Currency.RUB:
             return Money(1, Currency.RUB)
 
@@ -63,7 +68,7 @@ class ExchangeRatesRUB:
             return
 
         end_date = (datetime.datetime.utcnow() + datetime.timedelta(days=1)).strftime('%d/%m/%Y')
-        r = requests.get(f'http://www.cbr.ru/scripts/XML_dynamic.asp?date_req1=01/01/{self._year_from}&date_req2={end_date}&VAL_NM_RQ={currency.cbr_code}')
+        r = requests.get(f'https://www.cbr.ru/scripts/XML_dynamic.asp?date_req1=01/01/{self._year_from}&date_req2={end_date}&VAL_NM_RQ={currency.cbr_code}')
 
         tree = ET.fromstring(r.text)
 

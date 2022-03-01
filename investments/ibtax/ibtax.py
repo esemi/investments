@@ -157,6 +157,7 @@ def main():
     parser.add_argument('--quiet', nargs='?', default=False, const=True, help='suppress non-error messages')
     parser.add_argument('--report-type', type=str, default='native', choices=available_report_types.keys(), help='report type [native by default]')
     parser.add_argument('--save-to', type=str, default=None, help='filepath for save report')
+    parser.add_argument('--disable-currency-convert', nargs='?', default=False, const=True, help='disable all currency conversions')
 
     args = parser.parse_args()
 
@@ -181,7 +182,11 @@ def main():
         return
 
     first_year = min(trades[0].trade_date.year, dividends[0].date.year) if dividends else trades[0].trade_date.year
-    cbr_client_usd = cbr.ExchangeRatesRUB(year_from=first_year, cache_dir=args.cache_dir)
+    cbr_client_usd = cbr.ExchangeRatesRUB(
+        year_from=first_year,
+        cache_dir=args.cache_dir,
+        sandbox_mode=args.disable_currency_convert,
+    )
 
     dividends_report = prepare_dividends_report(dividends, cbr_client_usd, args.verbose) if dividends else None
     fees_report = prepare_fees_report(fees, cbr_client_usd, args.verbose) if fees else None
