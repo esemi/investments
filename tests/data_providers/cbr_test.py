@@ -52,3 +52,13 @@ def test_convert_to_rub():
 
     assert res.amount == Decimal('858.3066')
     assert res.currency == Currency.RUB
+
+
+def test_sandbox_mode():
+    client_usd = ExchangeRatesRUB(sandbox_mode=True)
+    rate_date = datetime(2020, 3, 31)
+    test_usd = Money(10.98, Currency.USD)
+    res = client_usd.convert_to_rub(test_usd, rate_date)
+
+    assert res.amount == Decimal('10.98')
+    assert res.currency == Currency.RUB
