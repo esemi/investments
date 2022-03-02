@@ -19,7 +19,7 @@ def test_simple_fees_verbose():
         0: Money(62.3934, Currency.RUB),
         1: Money(62.3934, Currency.RUB)
     }
-    assert res['amount_rub'] == {
+    assert res['amount_local'] == {
         0: Money(0.623934, Currency.RUB),
         1: Money(-0.623934, Currency.RUB)
     }
@@ -33,5 +33,5 @@ def test_simple_fees_no_verbose():
     cbr_client = ExchangeRatesRUB()
     res: dict = prepare_fees_report(fees, cbr_client, False).to_dict()
     assert res['rate'] == {}
-    assert res['amount_rub'] == {}
+    assert res['amount_local'] == {}
 

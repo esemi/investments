@@ -19,6 +19,7 @@ from investments.money import Money
 
 
 class ExchangeRatesRUB:
+    base_currency: Currency = Currency.RUB
     _year_from: int
     _sandbox_mode: bool
     _cache_dir: Optional[str]
@@ -32,10 +33,10 @@ class ExchangeRatesRUB:
 
     def get_rate(self, currency: Currency, dt: datetime.datetime) -> Money:
         if self._sandbox_mode:
-            return Money(1, Currency.RUB)
+            return Money(1, self.base_currency)
 
-        if currency is Currency.RUB:
-            return Money(1, Currency.RUB)
+        if currency is self.base_currency:
+            return Money(1, self.base_currency)
 
         if currency.name not in self._frames_loaded:
             self._fetch_currency_rates(currency)
@@ -45,11 +46,11 @@ class ExchangeRatesRUB:
 
         return rates.loc[dt].item()
 
-    def convert_to_rub(self, source: Money, rate_date: datetime.datetime) -> Money:
+    def convert_to_base_currency(self, source: Money, rate_date: datetime.datetime) -> Money:
         assert isinstance(rate_date, datetime.datetime)
 
-        if source.currency == Currency.RUB:
-            return Money(source.amount, Currency.RUB)
+        if source.currency == self.base_currency:
+            return Money(source.amount, self.base_currency)
 
         rate = self.get_rate(source.currency, rate_date)
         return Money(source.amount * rate.amount, rate.currency)
@@ -78,7 +79,7 @@ class ExchangeRatesRUB:
             d = datetime.datetime.strptime(rec.attrib['Date'], '%d.%m.%Y').date()
             v = rec.findtext('Value')
             assert isinstance(v, str)
-            rates_data.append((d, Money(v.replace(',', '.'), Currency.RUB)))
+            rates_data.append((d, Money(v.replace(',', '.'), self.base_currency)))
 
         df = pandas.DataFrame(rates_data, columns=['date', 'rate'])
         df.set_index(['date'], inplace=True)
