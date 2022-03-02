@@ -35,20 +35,20 @@ def test_exchange_rates_rub(trade_date: datetime, currency: Currency, expect_rat
     assert rate == expect_rate, f'{trade_date}: {rate} != {expect_rate}'
 
 
-def test_convert_to_rub():
+def test_convert_to_base_currency():
     client_usd = ExchangeRatesRUB()
     rate_date = datetime(2020, 3, 31)
     expected_rate = client_usd.get_rate(Currency.USD, rate_date)
     assert expected_rate.amount == Decimal('77.7325')
 
     test_usd = Money(10.98, Currency.USD)
-    res = client_usd.convert_to_rub(test_usd, rate_date)
+    res = client_usd.convert_to_base_currency(test_usd, rate_date)
 
     assert res.amount == Decimal('853.50285')
     assert res.currency == Currency.RUB
 
     test_rub = Money(Decimal('858.3066'), Currency.RUB)
-    res = client_usd.convert_to_rub(test_rub, rate_date)
+    res = client_usd.convert_to_base_currency(test_rub, rate_date)
 
     assert res.amount == Decimal('858.3066')
     assert res.currency == Currency.RUB
@@ -58,7 +58,7 @@ def test_sandbox_mode():
     client_usd = ExchangeRatesRUB(sandbox_mode=True)
     rate_date = datetime(2020, 3, 31)
     test_usd = Money(10.98, Currency.USD)
-    res = client_usd.convert_to_rub(test_usd, rate_date)
+    res = client_usd.convert_to_base_currency(test_usd, rate_date)
 
     assert res.amount == Decimal('10.98')
     assert res.currency == Currency.RUB

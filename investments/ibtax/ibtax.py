@@ -37,27 +37,27 @@ def prepare_trades_report(finished_trades: List[FinishedTrade], cbr_client_usd: 
     tax_years = df.groupby('N')[tax_date_column].max().map(lambda x: x.year).rename('tax_year')
     df = df.join(tax_years, how='left', on='N')
 
-    df['price_rub'] = df.apply(lambda x: cbr_client_usd.convert_to_rub(x['price'], x[tax_date_column]), axis=1)
-    df['fee_per_piece_rub'] = df.apply(lambda x: cbr_client_usd.convert_to_rub(x['fee_per_piece'], x[trade_date_column]), axis=1)
+    df['price_local'] = df.apply(lambda x: cbr_client_usd.convert_to_base_currency(x['price'], x[tax_date_column]), axis=1)
+    df['fee_per_piece_local'] = df.apply(lambda x: cbr_client_usd.convert_to_base_currency(x['fee_per_piece'], x[trade_date_column]), axis=1)
     df['fee'] = df.apply(lambda x: (x['fee_per_piece'] * abs(x['quantity'])), axis=1)
 
     df['total'] = df.apply(
         lambda x: compute_total_cost(x['quantity'], x['price'], x['fee_per_piece']),
         axis=1,
     )
-    df['total_rub'] = df.apply(
-        lambda x: compute_total_cost(x['quantity'], x['price_rub'], x['fee_per_piece_rub']),
+    df['total_local'] = df.apply(
+        lambda x: compute_total_cost(x['quantity'], x['price_local'], x['fee_per_piece_local']),
         axis=1,
     )
 
     df['settle_rate'] = df.apply(lambda x: cbr_client_usd.get_rate(x['price'].currency, x[tax_date_column]), axis=1)
     df['fee_rate'] = df.apply(lambda x: cbr_client_usd.get_rate(x['fee_per_piece'].currency, x[trade_date_column]), axis=1)
-    df['profit_rub'] = df['total_rub']
+    df['profit_local'] = df['total_local']
 
-    profit = df.groupby('N')['profit_rub'].sum().reset_index().set_index('N')
+    profit = df.groupby('N')['profit_local'].sum().reset_index().set_index('N')
     df = df.join(profit, how='left', on='N', lsuffix='_delete')
-    df.drop(columns=['profit_rub_delete'], axis=0, inplace=True)
-    df.loc[~df.index.isin(df.groupby('N')[trade_date_column].idxmax()), 'profit_rub'] = Money(0, Currency.RUB)
+    df.drop(columns=['profit_local_delete'], axis=0, inplace=True)
+    df.loc[~df.index.isin(df.groupby('N')[trade_date_column].idxmax()), 'profit_local'] = Money(0, Currency.RUB)
 
     return df
 
@@ -72,8 +72,8 @@ def prepare_dividends_report(dividends: List[Dividend], cbr_client_usd: cbr.Exch
 
     df['tax_year'] = df[operation_date_column].map(lambda x: x.year)
     df['rate'] = df.apply(lambda x: cbr_client_usd.get_rate(x['amount'].currency, x[operation_date_column]), axis=1)
-    df['amount_rub'] = df.apply(lambda x: cbr_client_usd.convert_to_rub(x['amount'], x[operation_date_column]), axis=1)
-    df['tax_paid_rub'] = df.apply(lambda x: cbr_client_usd.convert_to_rub(x['tax_paid'], x[operation_date_column]), axis=1)
+    df['amount_local'] = df.apply(lambda x: cbr_client_usd.convert_to_base_currency(x['amount'], x[operation_date_column]), axis=1)
+    df['tax_paid_local'] = df.apply(lambda x: cbr_client_usd.convert_to_base_currency(x['tax_paid'], x[operation_date_column]), axis=1)
     df['tax_rate'] = df.apply(lambda x: round(x['tax_paid'].amount * 100 / x['amount'].amount, 2), axis=1)
 
     return df
@@ -94,7 +94,7 @@ def prepare_fees_report(fees: List[Fee], cbr_client_usd: cbr.ExchangeRatesRUB, v
         df.drop(columns=['abs_amount_del'], inplace=True)
         df['N'] = range(1, len(df) + 1)
 
-    df['amount_rub'] = df.apply(lambda x: cbr_client_usd.convert_to_rub(x['amount'], x[operation_date_column]), axis=1)
+    df['amount_local'] = df.apply(lambda x: cbr_client_usd.convert_to_base_currency(x['amount'], x[operation_date_column]), axis=1)
     return df
 
 
@@ -106,7 +106,7 @@ def prepare_interests_report(interests: List[Interest], cbr_client_usd: cbr.Exch
     ]
     df = pandas.DataFrame(df_data, columns=['N', operation_date_column, 'amount', 'description', 'tax_year'])
     df['rate'] = df.apply(lambda x: cbr_client_usd.get_rate(x['amount'].currency, x[operation_date_column]), axis=1)
-    df['amount_rub'] = df.apply(lambda x: cbr_client_usd.convert_to_rub(x['amount'], x[operation_date_column]), axis=1)
+    df['amount_local'] = df.apply(lambda x: cbr_client_usd.convert_to_base_currency(x['amount'], x[operation_date_column]), axis=1)
     return df
 
 
