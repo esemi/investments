@@ -11,6 +11,7 @@ class Currency(Enum):
 
     """
 
+    # todo check currency set between cnb and cbr
     USD = (('$', 'USD'), '840', 'R01235')
     RUB = (('₽', 'RUB', 'RUR'), '643', '')
     EUR = (('€', 'EUR'), '978', 'R01239')

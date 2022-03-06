@@ -13,7 +13,7 @@ $ pip3 install investments --upgrade --user
 Расчет прибыли Interactive Brokers для уплаты налогов для резидентов РФ
 
 - расчет сделок по методу ФИФО, учет даты расчетов (settle date)
-- конвертация по курсу ЦБ
+- конвертация по курсу ЦБ РФ
 - поддержка валют USD, RUB, EUR, AUD, GBP, CAD, CZK, DKK, HKD, HUF, YEN, KRW, NOK, PLN, SGD, ZAR, SEK, CHF, TRY
 - раздельный результат сделок по акциям и опционам + дивиденды
 - учёт начисленных процентов на остаток по счету
@@ -25,6 +25,17 @@ $ pip3 install investments --upgrade --user
 
 *Пример отчета:*
 ![ibtax report example](./images/ibtax_2020.jpg)
+
+
+### ibtax + Cz
+Особенности работы утилиты для Чешского налогового кодекса.
+
+- конвертация по курсу [НЦБ](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/index.html)
+- поддержка валют AUD, BRL, BGN, CNY, DKK, EUR, PHP, HKD, HRK, INR, IDR, ISK, ILS, JPY, ZAR, CAD, KRW, HUF, MYR, MXN, XDR, NOK, NZD, PLN, RON, SGD, SEK, CHF, THB, TRY, USD, GBP
+
+*Пример отчета:*
+todo
+
 
 ### Запуск
 ```

@@ -7,7 +7,7 @@ import pandas  # type: ignore
 
 from investments.calculators import compute_total_cost
 from investments.currency import Currency
-from investments.data_providers import cbr
+from investments.data_providers import currency_rates, cbr
 from investments.dividend import Dividend
 from investments.fees import Fee
 from investments.ibtax import report_presenter
@@ -17,7 +17,7 @@ from investments.report_parsers.ib import InteractiveBrokersReportParser
 from investments.trades_fifo import FinishedTrade, TradesAnalyzer
 
 
-def prepare_trades_report(finished_trades: List[FinishedTrade], currency_converter: cbr.ExchangeRatesRUB) -> pandas.DataFrame:
+def prepare_trades_report(finished_trades: List[FinishedTrade], currency_converter: currency_rates.ExchangeRatesInt) -> pandas.DataFrame:
     """
     Расчёт расхода/дохода и финансового результата по закрытым сделкам.
 
@@ -62,7 +62,11 @@ def prepare_trades_report(finished_trades: List[FinishedTrade], currency_convert
     return df
 
 
-def prepare_dividends_report(dividends: List[Dividend], currency_converter: cbr.ExchangeRatesRUB, verbose: bool) -> pandas.DataFrame:
+def prepare_dividends_report(
+    dividends: List[Dividend], 
+    currency_converter: currency_rates.ExchangeRatesInt, 
+    verbose: bool,
+) -> pandas.DataFrame:
     operation_date_column = 'date'
     if not verbose:
         dividends = [x for x in dividends if x.amount.amount != 0 or x.tax.amount != 0]  # remove reversed dividends
@@ -79,7 +83,7 @@ def prepare_dividends_report(dividends: List[Dividend], currency_converter: cbr.
     return df
 
 
-def prepare_fees_report(fees: List[Fee], currency_converter: cbr.ExchangeRatesRUB, verbose: bool) -> pandas.DataFrame:
+def prepare_fees_report(fees: List[Fee], currency_converter: currency_rates.ExchangeRatesInt, verbose: bool) -> pandas.DataFrame:
     operation_date_column = 'date'
     df_data = [
         (i + 1, pandas.to_datetime(x.date), x.amount, x.description, x.date.year)
@@ -99,7 +103,7 @@ def prepare_fees_report(fees: List[Fee], currency_converter: cbr.ExchangeRatesRU
     return df
 
 
-def prepare_interests_report(interests: List[Interest], currency_converter: cbr.ExchangeRatesRUB) -> pandas.DataFrame:
+def prepare_interests_report(interests: List[Interest], currency_converter: currency_rates.ExchangeRatesInt) -> pandas.DataFrame:
     operation_date_column = 'date'
     df_data = [
         (i + 1, pandas.to_datetime(x.date), x.amount, x.description, x.date.year)
@@ -184,7 +188,7 @@ def main():
 
     first_year = min(trades[0].trade_date.year, dividends[0].date.year) if dividends else trades[0].trade_date.year
     cbr_currency_converter = cbr.ExchangeRatesRUB(
-        year_from=first_year,
+        year_from=first_year - 1,
         cache_dir=args.cache_dir,
         sandbox_mode=args.disable_currency_convert,
     )
