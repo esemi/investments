@@ -31,12 +31,6 @@ class Currency(Enum):
     CHF = (('CHF',), '756', 'R01775')
     TRY = (('TRY',), '949', 'R01700J')
 
-    # unknown currency for cbr.ru
-    # CNH = (('CNH',), 'unknown', 'unknown')
-    # ILS = (('ILS',), '376', 'unknown')
-    # MXN = (('MXN',), '484', 'unknown')
-    # NZD = (('NZD',), '554', 'unknown')
-
     def __init__(self, aliases: Tuple[str], iso_code: str, cbr_code: str):
         self._iso_code = iso_code
         self._cbr_code = cbr_code

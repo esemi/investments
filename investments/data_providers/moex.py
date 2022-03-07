@@ -19,7 +19,7 @@ async def async_get_board_candles(ticker: Ticker, cache_dir: Optional[str], star
     if df is not None:
         return df
 
-    async with aiohttp.ClientSession() as session:
+    async with aiohttp.ClientSession(conn_timeout=10) as session:
         engine, market, board = '', '', ''
 
         resp = await aiomoex.find_securities(session, ticker.symbol, columns=('secid', 'name', 'group', 'primary_boardid'))
