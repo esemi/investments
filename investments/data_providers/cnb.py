@@ -8,9 +8,8 @@
 
 import datetime
 from decimal import Decimal
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
-import pandas  # type: ignore
 import requests
 
 from investments.currency import Currency
@@ -43,25 +42,26 @@ class ExchangeRatesCZK(ExchangeRatesInt):
         currency_rate_factor = None
         for row in source.splitlines():
             fields = row.split('|')
-            if fields[0] == 'Date':
-                currency_rate_index = None
-                currency_rate_factor = None
-                for i, v in enumerate(fields):
-                    parts = v.split(' ')
-                    if len(parts) != 2:
-                        continue
-                    if parts[1] == currency.name:
-                        currency_rate_index = i
-                        currency_rate_factor = Decimal(parts[0])
-                        break
-                continue
 
-            if currency_rate_index:
-                dt_key = datetime.datetime.strptime(fields[0], '%d.%m.%Y').date()
-                value = Decimal(fields[currency_rate_index]) / currency_rate_factor
+            if fields[0] == 'Date':
+                currency_rate_index, currency_rate_factor = parse_rate_properties(fields, currency.name)
+
+            elif currency_rate_index is not None and currency_rate_factor is not None:
+                rate_date = datetime.datetime.strptime(fields[0], '%d.%m.%Y').date()
+                rate_value = Decimal(fields[currency_rate_index]) / currency_rate_factor
                 parsed_rates.append((
-                    dt_key,
-                    Money(value, self.base_currency),
+                    rate_date,
+                    Money(rate_value, self.base_currency),
                 ))
 
         return parsed_rates
+
+
+def parse_rate_properties(fields: List[str], currency_name: str) -> Tuple[Optional[int], Optional[Decimal]]:
+    for i, v in enumerate(fields):
+        parts = v.split(' ')
+        if len(parts) != 2:
+            continue
+        if parts[1] == currency_name:
+            return i, Decimal(parts[0])
+    return None, None

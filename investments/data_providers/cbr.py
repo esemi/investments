@@ -9,7 +9,6 @@ import datetime
 import xml.etree.ElementTree as ET  # noqa:N817
 from typing import List, Tuple
 
-import pandas  # type: ignore
 import requests
 
 from investments.currency import Currency
