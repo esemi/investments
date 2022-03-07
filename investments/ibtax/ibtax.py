@@ -1,26 +1,31 @@
 import argparse
 import logging
 import os
-from typing import List, Type
+from typing import List
 
-import pandas
-from frozendict import frozendict
+import pandas  # type: ignore
+from frozendict import frozendict  # type: ignore
 
 from investments.calculators import compute_total_cost
 from investments.currency import Currency
 from investments.data_providers import cbr, cnb, currency_rates
 from investments.dividend import Dividend
 from investments.fees import Fee
-from investments.ibtax import report_presenter
+from investments.ibtax import country, report_presenter
 from investments.interests import Interest
 from investments.money import Money
 from investments.report_parsers.ib import InteractiveBrokersReportParser
 from investments.trades_fifo import FinishedTrade, TradesAnalyzer
 
-REPORT_TYPES: frozendict[str, Type[report_presenter.ReportPresenter]] = frozendict(
+REPORT_TYPES = frozendict(
     native=report_presenter.NativeReportPresenter,
     ndfl=report_presenter.NdflDetailsReportPresenter,
 )
+
+CURRENCY_CONVERTERS = frozendict({
+    country.CountryOfResidence.RU: cbr.ExchangeRatesRUB,
+    country.CountryOfResidence.CZ: cnb.ExchangeRatesCZK,
+})
 
 
 def prepare_trades_report(finished_trades: List[FinishedTrade], currency_converter: currency_rates.ExchangeRatesInt) -> pandas.DataFrame:
@@ -161,6 +166,13 @@ def _parse_cli_args() -> argparse.Namespace:
     parser.add_argument('--verbose', nargs='?', default=False, const=True, help='do not "prune" reversed dividends, show dividends tax percent, disable rounding & etc.')
     parser.add_argument('--quiet', nargs='?', default=False, const=True, help='suppress non-error messages')
     parser.add_argument('--report-type', type=str, default='native', choices=REPORT_TYPES.keys(), help='report type [native by default]')
+    parser.add_argument(
+        '--country',
+        type=country.CountryOfResidence,
+        default=country.CountryOfResidence.RU,
+        choices=list(country.CountryOfResidence),
+        help='country of tax residence [ru by default]',
+    )
     parser.add_argument('--save-to', type=str, default=None, help='filepath for save report')
     parser.add_argument('--disable-currency-convert', nargs='?', default=False, const=True, help='disable all currency conversions')
 
@@ -190,19 +202,14 @@ def main():
         logging.error('no trades found')
         return
 
-    print(args.report_type)
-    is_czech_report = True  # todo
-    if is_czech_report:
-        currency_converter = cnb.ExchangeRatesCZK
-    else:
-        currency_converter = cbr.ExchangeRatesRUB
-
     first_year = min(trades[0].trade_date.year, dividends[0].date.year) if dividends else trades[0].trade_date.year
-    currency_converter = currency_converter(
+    currency_converter = CURRENCY_CONVERTERS.get(args.country)(
         year_from=first_year - 1,
         cache_dir=args.cache_dir,
         sandbox_mode=args.disable_currency_convert,
     )
+    # todo adopt native-trades
+    # todo cz-tax report impl
 
     dividends_report = prepare_dividends_report(dividends, currency_converter, args.verbose) if dividends else None
     fees_report = prepare_fees_report(fees, currency_converter, args.verbose) if fees else None
@@ -214,7 +221,7 @@ def main():
 
     trades_report = prepare_trades_report(finished_trades, currency_converter) if finished_trades else None
 
-    presenter = REPORT_TYPES.get(args.report_type)(args.verbose, args.save_to)
+    presenter = REPORT_TYPES.get(args.report_type)(args.verbose, args.save_to, args.country)
     presenter.prepare_report(trades_report, dividends_report, fees_report, interests_report, portfolio, args.years)
     presenter.present()
 
