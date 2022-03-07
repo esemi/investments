@@ -9,6 +9,7 @@ from tabulate import tabulate
 from weasyprint import CSS, HTML  # type: ignore
 
 from investments.currency import Currency
+from investments.ibtax.country import CountryOfResidence
 from investments.money import Money
 from investments.trades_fifo import PortfolioElement
 
@@ -30,7 +31,12 @@ TAX_RATE = 13
 
 
 class ReportPresenter(ABC):
-    def __init__(self, verbose: bool = False, dst_filepath: Optional[str] = None):
+    def __init__(
+        self,
+        verbose: bool = False,
+        dst_filepath: Optional[str] = None,
+        country: CountryOfResidence = CountryOfResidence.RU,
+    ):
         assert dst_filepath is None or dst_filepath.endswith('.pdf')
 
         self._output: str = ''

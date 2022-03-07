@@ -46,17 +46,22 @@ $ python3 -m investments.ibtax --activity-reports-dir /path/to/activity/dir --co
 
 #### Просмотр неокругленных цифр в расчётах
 ```
-$ python3 -m investments.ibtax --verbose --activity-reports-dir /path/to/activity/dir --confirmation-reports-dir /path/to/confirmation/dir
+$ python3 -m investments.ibtax --verbose ...
 ```
 
 #### Экспорт отчёта в pdf файл
 ```
-$ python3 -m investments.ibtax --save-to /path/to/ibtax-report.pdf --activity-reports-dir /path/to/activity/dir --confirmation-reports-dir /path/to/confirmation/dir
+$ python3 -m investments.ibtax --save-to /path/to/ibtax-report.pdf ...
 ```
 
 #### Подготовка пояснительной записки с расчётами для подачи 3-НДФЛ
 ```
-$ python3 -m investments.ibtax --years=2020 --report-type ndfl --save-to /path/to/ibtax-report.pdf --activity-reports-dir /path/to/activity/dir --confirmation-reports-dir /path/to/confirmation/dir
+$ python3 -m investments.ibtax --years=2020 --report-type ndfl --save-to /path/to/ibtax-report.pdf ...
+```
+
+#### Просмотр отчёта адаптированного для резидентов Чешской Республики
+```
+$ python3 -m investments.ibtax --country cz ...
 ```
 
 
