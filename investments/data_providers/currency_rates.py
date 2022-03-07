@@ -7,8 +7,7 @@
 import abc
 import datetime
 import logging
-from abc import ABC
-from typing import Optional, Dict
+from typing import Dict, List, Optional, Tuple
 
 import pandas  # type: ignore
 
@@ -17,7 +16,7 @@ from investments.data_providers.cache import DataFrameCache
 from investments.money import Money
 
 
-class ExchangeRatesInt(ABC):
+class ExchangeRatesInt(abc.ABC):
     _year_from: int
     _sandbox_mode: bool
     _cache_dir: Optional[str]
@@ -36,7 +35,7 @@ class ExchangeRatesInt(ABC):
 
     @abc.abstractmethod
     def get_cache_key(self, currency: Currency) -> str:
-        pass
+        return ''
 
     def convert_to_base_currency(self, source: Money, rate_date: datetime.datetime) -> Money:
         assert isinstance(rate_date, datetime.datetime)
@@ -88,5 +87,5 @@ class ExchangeRatesInt(ABC):
         self._frames_loaded[frame_key] = df
 
     @abc.abstractmethod
-    def _load_rates(self, currency: Currency):
+    def _load_rates(self, currency: Currency) -> List[Tuple[datetime.date, Money]]:
         pass

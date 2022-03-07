@@ -1,13 +1,14 @@
 import argparse
 import logging
 import os
-from typing import Dict, List, Type
+from typing import List, Type
 
-import pandas  # type: ignore
+import pandas
+from frozendict import frozendict
 
 from investments.calculators import compute_total_cost
 from investments.currency import Currency
-from investments.data_providers import currency_rates, cbr
+from investments.data_providers import cbr, cnb, currency_rates
 from investments.dividend import Dividend
 from investments.fees import Fee
 from investments.ibtax import report_presenter
@@ -15,6 +16,11 @@ from investments.interests import Interest
 from investments.money import Money
 from investments.report_parsers.ib import InteractiveBrokersReportParser
 from investments.trades_fifo import FinishedTrade, TradesAnalyzer
+
+REPORT_TYPES: frozendict[str, Type[report_presenter.ReportPresenter]] = frozendict(
+    native=report_presenter.NativeReportPresenter,
+    ndfl=report_presenter.NdflDetailsReportPresenter,
+)
 
 
 def prepare_trades_report(finished_trades: List[FinishedTrade], currency_converter: currency_rates.ExchangeRatesInt) -> pandas.DataFrame:
@@ -63,8 +69,8 @@ def prepare_trades_report(finished_trades: List[FinishedTrade], currency_convert
 
 
 def prepare_dividends_report(
-    dividends: List[Dividend], 
-    currency_converter: currency_rates.ExchangeRatesInt, 
+    dividends: List[Dividend],
+    currency_converter: currency_rates.ExchangeRatesInt,
     verbose: bool,
 ) -> pandas.DataFrame:
     operation_date_column = 'date'
@@ -147,12 +153,7 @@ def parse_reports(activity_reports_dir: str, confirmation_reports_dir: str) -> I
     return parser_object
 
 
-def main():
-    available_report_types: Dict[str, Type[report_presenter.ReportPresenter]] = {
-        'native': report_presenter.NativeReportPresenter,
-        'ndfl': report_presenter.NdflDetailsReportPresenter,
-    }
-
+def _parse_cli_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument('--activity-reports-dir', type=str, required=True, help='directory with InteractiveBrokers .csv activity reports')
     parser.add_argument('--confirmation-reports-dir', type=str, required=True, help='directory with InteractiveBrokers .csv confirmation reports')
@@ -160,11 +161,15 @@ def main():
     parser.add_argument('--years', type=lambda x: [int(v.strip()) for v in x.split(',')], default=[], help='comma separated years for final report, omit for all')
     parser.add_argument('--verbose', nargs='?', default=False, const=True, help='do not "prune" reversed dividends, show dividends tax percent, disable rounding & etc.')
     parser.add_argument('--quiet', nargs='?', default=False, const=True, help='suppress non-error messages')
-    parser.add_argument('--report-type', type=str, default='native', choices=available_report_types.keys(), help='report type [native by default]')
+    parser.add_argument('--report-type', type=str, default='native', choices=REPORT_TYPES.keys(), help='report type [native by default]')
     parser.add_argument('--save-to', type=str, default=None, help='filepath for save report')
     parser.add_argument('--disable-currency-convert', nargs='?', default=False, const=True, help='disable all currency conversions')
 
-    args = parser.parse_args()
+    return parser.parse_args()
+
+
+def main():
+    args = _parse_cli_args()
 
     if args.verbose:
         logging.basicConfig(level=logging.INFO)
@@ -186,24 +191,31 @@ def main():
         logging.error('no trades found')
         return
 
+    print(args.report_type)
+    is_czech_report = True  # todo
+    if is_czech_report:
+        currency_converter = cnb.ExchangeRatesCZK
+    else:
+        currency_converter = cbr.ExchangeRatesRUB
+
     first_year = min(trades[0].trade_date.year, dividends[0].date.year) if dividends else trades[0].trade_date.year
-    cbr_currency_converter = cbr.ExchangeRatesRUB(
+    currency_converter = currency_converter(
         year_from=first_year - 1,
         cache_dir=args.cache_dir,
         sandbox_mode=args.disable_currency_convert,
     )
 
-    dividends_report = prepare_dividends_report(dividends, cbr_currency_converter, args.verbose) if dividends else None
-    fees_report = prepare_fees_report(fees, cbr_currency_converter, args.verbose) if fees else None
-    interests_report = prepare_interests_report(interests, cbr_currency_converter) if interests else None
+    dividends_report = prepare_dividends_report(dividends, currency_converter, args.verbose) if dividends else None
+    fees_report = prepare_fees_report(fees, currency_converter, args.verbose) if fees else None
+    interests_report = prepare_interests_report(interests, currency_converter) if interests else None
 
     analyzer = TradesAnalyzer(trades)
     finished_trades = analyzer.finished_trades
     portfolio = analyzer.final_portfolio
 
-    trades_report = prepare_trades_report(finished_trades, cbr_currency_converter) if finished_trades else None
+    trades_report = prepare_trades_report(finished_trades, currency_converter) if finished_trades else None
 
-    presenter = available_report_types.get(args.report_type)(args.verbose, args.save_to)
+    presenter = REPORT_TYPES.get(args.report_type)(args.verbose, args.save_to)
     presenter.prepare_report(trades_report, dividends_report, fees_report, interests_report, portfolio, args.years)
     presenter.present()
 
