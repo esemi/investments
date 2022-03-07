@@ -6,15 +6,13 @@
 """
 
 import datetime
-import logging
 import xml.etree.ElementTree as ET  # noqa:N817
-from typing import Dict, List, Optional, Tuple
+from typing import List, Tuple
 
 import pandas  # type: ignore
 import requests
 
 from investments.currency import Currency
-from investments.data_providers.cache import DataFrameCache
 from investments.data_providers.currency_rates import ExchangeRatesInt
 from investments.money import Money
 
@@ -24,19 +22,11 @@ class ExchangeRatesRUB(ExchangeRatesInt):
     def base_currency(self) -> Currency:
         return Currency.RUB
 
-    def load_rates(self, currency: Currency):
+    def get_cache_key(self, currency: Currency) -> str:
+        return f'cbrates_{currency.name}_since{self._year_from}.cache'
+
+    def _load_rates(self, currency: Currency) -> List[Tuple[datetime.date, Money]]:
         """Загружаем курс запрошенной валюты из кеша или с cbr.ru."""
-        cache_key = f'cbrates_{currency.cbr_code}_since{self._year_from}.cache'
-        logging.info(f'load currency rates from cbr.ru {currency} {cache_key}')
-        frame_key = currency.name
-
-        cache = DataFrameCache(self._cache_dir, cache_key, datetime.timedelta(days=1))
-        df = cache.get()
-        if df is not None:
-            logging.info('cache hit')
-            self._frames_loaded[frame_key] = df
-            return
-
         end_date = (datetime.datetime.utcnow() + datetime.timedelta(days=1)).strftime('%d/%m/%Y')
         r = requests.get(f'https://www.cbr.ru/scripts/XML_dynamic.asp?date_req1=01/01/{self._year_from}&date_req2={end_date}&VAL_NM_RQ={currency.cbr_code}')
 
@@ -50,11 +40,4 @@ class ExchangeRatesRUB(ExchangeRatesInt):
             assert isinstance(v, str)
             rates_data.append((d, Money(v.replace(',', '.'), self.base_currency)))
 
-        df = pandas.DataFrame(rates_data, columns=['date', 'rate'])
-        df.set_index(['date'], inplace=True)
-        today = datetime.datetime.utcnow().date()
-        df = df.reindex(pandas.date_range(df.index.min(), today))
-        df['rate'].fillna(method='pad', inplace=True)
-
-        cache.put(df)
-        self._frames_loaded[frame_key] = df
+        return rates_data
