@@ -7,7 +7,7 @@
 ```
 $ pip3 install investments --upgrade --user
 ```
-или с помощью [poetry](https://python-poetry.org/)
+Или с помощью [poetry](https://python-poetry.org/)
 
 ## Утилита ibtax
 Расчет прибыли Interactive Brokers для уплаты налогов для резидентов РФ
@@ -17,9 +17,8 @@ $ pip3 install investments --upgrade --user
 - поддержка валют USD, RUB, EUR, AUD, GBP, CAD, CZK, DKK, HKD, HUF, YEN, KRW, NOK, PLN, SGD, ZAR, SEK, CHF, TRY
 - раздельный результат сделок по акциям и опционам + дивиденды
 - учёт начисленных процентов на остаток по счету
-- учёт комисий по сделкам
+- учёт комиссий по сделкам
 - подготовка пояснительной записки к 3-НДФЛ в PDF формате
-- пока **НЕ** поддерживаются валюты CNH, ILS, MXN, NZD
 - пока **НЕ** поддерживаются сплиты
 - пока **НЕ** поддерживаются сделки Forex, сделка пропускается и выводится сообщение о том, что это может повлиять на итоговый отчет
 
@@ -30,8 +29,8 @@ $ pip3 install investments --upgrade --user
 ### ibtax + Cz
 Особенности работы утилиты для Чешского налогового кодекса.
 
-- конвертация по курсу [НЦБ](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/index.html)
-- поддержка валют AUD, BRL, BGN, CNY, DKK, EUR, PHP, HKD, HRK, INR, IDR, ISK, ILS, JPY, ZAR, CAD, KRW, HUF, MYR, MXN, XDR, NOK, NZD, PLN, RON, SGD, SEK, CHF, THB, TRY, USD, GBP
+- конвертация по курсу [ČNB](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/index.html)
+- поддержка валют USD, RUB, EUR, AUD, GBP, CAD, CZK, DKK, HKD, HUF, KRW, NOK, PLN, SGD, ZAR, SEK, CHF, TRY
 
 *Пример отчета:*
 todo
@@ -45,17 +44,17 @@ $ python3 -m investments.ibtax --activity-reports-dir /path/to/activity/dir --co
 - быть выгружены из IB в формате CSV
 - лежать в разных директориях (см. *Подготовка отчетов Interactive Brokers*)
 
-#### Просмотр неокруглённых цифр в расчётах
+#### Просмотр неокругленных цифр в расчётах
 ```
 $ python3 -m investments.ibtax --verbose --activity-reports-dir /path/to/activity/dir --confirmation-reports-dir /path/to/confirmation/dir
 ```
 
-#### Экпорт отчёта в pdf файл
+#### Экспорт отчёта в pdf файл
 ```
 $ python3 -m investments.ibtax --save-to /path/to/ibtax-report.pdf --activity-reports-dir /path/to/activity/dir --confirmation-reports-dir /path/to/confirmation/dir
 ```
 
-#### Подготовка пояснительной записки с расчёами для подачи 3-НДФЛ
+#### Подготовка пояснительной записки с расчётами для подачи 3-НДФЛ
 ```
 $ python3 -m investments.ibtax --years=2020 --report-type ndfl --save-to /path/to/ibtax-report.pdf --activity-reports-dir /path/to/activity/dir --confirmation-reports-dir /path/to/confirmation/dir
 ```
@@ -82,7 +81,7 @@ $ python3 -m investments.ibdds --activity-report-filepath /path/to/activity/repo
 ## Подготовка отчетов Interactive Brokers
 Для работы нужно выгрузить из [личного кабинета](https://www.interactivebrokers.co.uk/sso/Login) два типа отчетов: *Activity statement* (сделки, дивиденды, информация по инструментам и т.п.) и *Trade Confirmation* (settlement date, необходимая для правильной конвертации сумм по курсу ЦБ)
 
-Отчёты должны быть названы так, чтобы сортировались естественным образом по годам начиная от старого к новому. Такого можно достичь называя файлик номером года (например 2019.csv).
+Отчёты должны быть названы так, чтобы сортировались естественным образом по годам начиная от старого к новому. Такого можно достичь называя файл номером года (например 2019.csv).
 
 ### Activity statement
 Для загрузки нужно перейти в **Reports / Tax Docs** > **Default Statements** > **Activity**
