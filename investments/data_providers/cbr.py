@@ -20,37 +20,11 @@ from investments.money import Money
 
 
 class ExchangeRatesRUB(ExchangeRatesInt):
-    _year_from: int
-    _sandbox_mode: bool
-    _cache_dir: Optional[str]
-    _frames_loaded: Dict[str, pandas.DataFrame]
-
-    def __init__(self, year_from: int = 2000, cache_dir: str = None, sandbox_mode: bool = False):
-        self._year_from = year_from
-        self._cache_dir = cache_dir
-        self._sandbox_mode = sandbox_mode
-        self._frames_loaded = {}
-
     @property
     def base_currency(self) -> Currency:
         return Currency.RUB
 
-    def get_rate(self, currency: Currency, dt: datetime.datetime) -> Money:
-        if self._sandbox_mode:
-            return Money(1, self.base_currency)
-
-        if currency is self.base_currency:
-            return Money(1, self.base_currency)
-
-        if currency.name not in self._frames_loaded:
-            self._fetch_currency_rates(currency)
-
-        rates = self._frames_loaded.get(currency.name)
-        assert rates is not None
-
-        return rates.loc[dt].item()
-
-    def _fetch_currency_rates(self, currency: Currency):
+    def load_rates(self, currency: Currency):
         """Загружаем курс запрошенной валюты из кеша или с cbr.ru."""
         cache_key = f'cbrates_{currency.cbr_code}_since{self._year_from}.cache'
         logging.info(f'load currency rates from cbr.ru {currency} {cache_key}')
