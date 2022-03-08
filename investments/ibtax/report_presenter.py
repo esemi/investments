@@ -150,7 +150,7 @@ class NativeReportPresenter(ReportPresenter):
         self._append_portfolio_report(portfolio)
 
     def _append_year_header(self, year: int):
-        title_bracket = '______' * 8
+        title_bracket = '_____' * 8
         self._append_header(f'{title_bracket}  {year}  {title_bracket}')
 
     def _append_portfolio_report(self, portfolio: List[PortfolioElement]):
@@ -274,7 +274,7 @@ class NativeReportPresenter(ReportPresenter):
 
         else:
             trades_summary_presenter = trades_by_year.copy(deep=True).groupby(
-                lambda idx: trades_by_year.loc[idx, 'ticker'].kind
+                lambda idx: trades_by_year.loc[idx, 'ticker'].kind,
             )[['profit', 'profit_local']].sum().reset_index().rename(columns={'index': 'kind'})
             trades_summary_presenter = trades_summary_presenter[['kind', 'profit', 'profit_local']]
             trades_summary_presenter.index.name = ''
@@ -287,7 +287,8 @@ class NativeReportPresenter(ReportPresenter):
 
 
 class NdflDetailsReportPresenter(ReportPresenter):
-    TAX_RATE = Decimal(13 / 100)  # tax rate for russia (13%)
+    TAX_RATE_PERCENT = 13  # tax rate for russia
+    TAX_RATE = Decimal(TAX_RATE_PERCENT / 100)
 
     DIVIDENDS_INCOME_CODE = '1010'
     INTERESTS_INCOME_CODE = '4800'
