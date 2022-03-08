@@ -26,10 +26,6 @@ class DisplayMode(Enum):
     PDF = 'pdf'
 
 
-# ставка налога по умолчанию, в процентах
-TAX_RATE = 13
-
-
 class ReportPresenter(ABC):
     def __init__(
         self,
@@ -43,10 +39,15 @@ class ReportPresenter(ABC):
         self._dst_filepath: Optional[str] = dst_filepath
         self._verbose: bool = verbose
         self._display_mode: DisplayMode = DisplayMode.PDF if dst_filepath else DisplayMode.PRINT
+        self._setup_country_settings(country)
+
+    def _setup_country_settings(self, country: CountryOfResidence):
+        pass
 
     def is_print_mode(self) -> bool:
         return self._display_mode == DisplayMode.PRINT
 
+    @property
     def rounding_enabled(self) -> bool:
         return not self._verbose
 
@@ -164,7 +165,7 @@ class NativeReportPresenter(ReportPresenter):
         dividends_by_year['N'] -= dividends_by_year['N'].iloc[0] - 1
         dividends_presenter = dividends_by_year.copy(deep=True)
         dividends_presenter['date'] = dividends_presenter['date'].dt.date
-        if self.rounding_enabled():
+        if self.rounding_enabled:
             apply_round_for_dataframe(dividends_presenter, {'rate'}, 4)
             apply_round_for_dataframe(dividends_presenter, {'amount', 'amount_local', 'tax_paid', 'tax_paid_local'}, 2)
             dividends_presenter = dividends_presenter.drop(columns=['tax_rate'])
@@ -180,7 +181,7 @@ class NativeReportPresenter(ReportPresenter):
 
         feed_presenter = fees_by_year.copy(deep=True)
         feed_presenter['date'] = feed_presenter['date'].dt.date
-        if self.rounding_enabled():
+        if self.rounding_enabled:
             apply_round_for_dataframe(feed_presenter, {'rate'}, 4)
             apply_round_for_dataframe(feed_presenter, {'amount', 'amount_local'}, 2)
 
@@ -195,7 +196,7 @@ class NativeReportPresenter(ReportPresenter):
 
         interests_presenter = interests_by_year.copy(deep=True)
         interests_presenter['date'] = interests_presenter['date'].dt.date
-        if self.rounding_enabled():
+        if self.rounding_enabled:
             apply_round_for_dataframe(interests_presenter, {'rate'}, 4)
             apply_round_for_dataframe(interests_presenter, {'amount', 'amount_local'}, 2)
 
@@ -219,7 +220,7 @@ class NativeReportPresenter(ReportPresenter):
             'fee_per_piece_local', 'fee', 'total', 'total_local', 'settle_rate', 'fee_rate', 'profit_local',
         ]]
 
-        if self.rounding_enabled():
+        if self.rounding_enabled:
             apply_round_for_dataframe(trades_presenter, {'price', 'total', 'total_local', 'profit_local'}, 2)
             apply_round_for_dataframe(trades_presenter, {'fee', 'settle_rate', 'fee_rate'}, 4)
             trades_presenter = trades_presenter.drop(columns=['fee_per_piece', 'fee_per_piece_local', 'price_local'])
@@ -239,14 +240,14 @@ class NativeReportPresenter(ReportPresenter):
         trades_summary_presenter.columns.name = ''
         trades_summary_presenter['profit'] = trades_summary_presenter['income'] + trades_summary_presenter['expenses']
 
-        if self.rounding_enabled():
+        if self.rounding_enabled:
             apply_round_for_dataframe(trades_summary_presenter, {'expenses', 'income', 'profit'}, 2)
 
         self._append_table(trades_summary_presenter.reset_index())
 
 
 class NdflDetailsReportPresenter(ReportPresenter):
-    TAX_RATE = Decimal(TAX_RATE / 100)
+    TAX_RATE = Decimal(13 / 100)  # tax rate for russia (13%)
 
     DIVIDENDS_INCOME_CODE = '1010'
     INTERESTS_INCOME_CODE = '4800'
@@ -321,7 +322,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
         trades_presenter['fee_currency_code'] = trades_presenter.apply(lambda x: x.fee.currency.iso_numeric_code, axis=1)
 
         columns = ['Дата операции', 'Код', 'Наименование', 'Количество ЦБ', 'Сумма в валюте', 'Код валюты', 'Курс ЦБ', 'Сумма в рублях']
-        if self.rounding_enabled():
+        if self.rounding_enabled:
             apply_round_for_dataframe(trades_presenter, {'raw_settle_rate', 'raw_fee_rate'}, 4)
             apply_round_for_dataframe(trades_presenter, {'raw_total_amount', 'raw_fee_amount', 'raw_total_amount_local', 'raw_fee_amount_local'}, 2)
 
@@ -395,7 +396,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
         # однако кмк и эти комиссии можно подвести под НК РФ 214.1.10 пункт 12
         feed_presenter['description'] = feed_presenter.apply(lambda x: 'Комиссия за ведение счёта' if x.raw_amount > 0 else 'Возврат комиссии', axis=1)
 
-        if self.rounding_enabled():
+        if self.rounding_enabled:
             apply_round_for_dataframe(feed_presenter, {'raw_rate'}, 4)
             apply_round_for_dataframe(feed_presenter, {'raw_amount', 'raw_amount_local'}, 2)
 
@@ -427,7 +428,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
         interests_presenter['total_tax'] = interests_presenter.apply(lambda x: x.raw_amount_local * self.TAX_RATE, axis=1)
         interests_presenter['unpaid_tax'] = interests_presenter.apply(lambda x: x.total_tax, axis=1)
 
-        if self.rounding_enabled():
+        if self.rounding_enabled:
             apply_round_for_dataframe(interests_presenter, {'raw_rate'}, 4)
             apply_round_for_dataframe(interests_presenter, {'raw_amount', 'raw_amount_local'}, 2)
 
@@ -466,7 +467,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
         dividends_presenter['total_tax'] = dividends_presenter.apply(lambda x: x.raw_amount_local * self.TAX_RATE, axis=1)
         dividends_presenter['unpaid_tax'] = dividends_presenter.apply(lambda x: x.total_tax - x.raw_tax_paid_local, axis=1)
 
-        if self.rounding_enabled():
+        if self.rounding_enabled:
             apply_round_for_dataframe(dividends_presenter, {'raw_rate'}, 4)
             apply_round_for_dataframe(dividends_presenter, {'raw_amount', 'raw_amount_local', 'raw_tax_paid', 'raw_tax_paid_local'}, 2)
 
