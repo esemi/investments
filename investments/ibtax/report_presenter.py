@@ -39,16 +39,21 @@ class ReportPresenter(ABC):
         self._dst_filepath: Optional[str] = dst_filepath
         self._verbose: bool = verbose
         self._display_mode: DisplayMode = DisplayMode.PDF if dst_filepath else DisplayMode.PRINT
-        self._setup_country_settings(country)
+        self._income_and_expenses_mode = country is CountryOfResidence.RU
 
-    def _setup_country_settings(self, country: CountryOfResidence):
-        pass
+    @property
+    def income_and_expenses_mode(self) -> bool:
+        # отображение расчётов финансовых результатов
+        # по методу доходы минус расходы
+        # в соответствии с НК РФ
+        return self._income_and_expenses_mode
 
-    def is_print_mode(self) -> bool:
+    @property
+    def print_mode(self) -> bool:
         return self._display_mode == DisplayMode.PRINT
 
     @property
-    def rounding_enabled(self) -> bool:
+    def simple_view(self) -> bool:
         return not self._verbose
 
     @staticmethod
@@ -66,7 +71,7 @@ class ReportPresenter(ABC):
         pass
 
     def present(self):
-        if self.is_print_mode():
+        if self.print_mode:
             print(self._output)
         else:
             css_style = '@page { size: a3 landscape; margin: 1cm;} table, th, td {border: 2px solid black; border-collapse: collapse; padding: 5px;}'
@@ -76,25 +81,25 @@ class ReportPresenter(ABC):
         self._output += msg
 
     def _append_header(self, header: str):
-        if self.is_print_mode():
+        if self.print_mode:
             self._append_output(f'\n>>> {header} <<<\n')
         else:
             self._append_output(f'<br/><h1>{header}</h1><br/>')
 
     def _append_sub_header(self, header: str):
-        if self.is_print_mode():
+        if self.print_mode:
             self._append_output(f'\n{header}\n')
         else:
             self._append_output(f'<h3>{header}</h3>')
 
     def _append_paragraph(self, message: str):
-        if self.is_print_mode():
+        if self.print_mode:
             self._append_output(f'\n{message}')
         else:
             self._append_output(f'<p>{message}</p>')
 
     def _append_padding(self):
-        if self.is_print_mode():
+        if self.print_mode:
             self._append_output('\n\n\n')
         else:
             self._append_output('<br/><br/><br/>')
@@ -109,7 +114,7 @@ class ReportPresenter(ABC):
             'showindex': False,
             'numalign': 'decimal',
             'stralign': 'right',
-            'tablefmt': 'presto' if self.is_print_mode() else 'html',
+            'tablefmt': 'presto' if self.print_mode else 'html',
         }
         defaults.update(**kwargs)
         self._append_output(tabulate(tabulate_data, headers=headers, **defaults))  # type: ignore
@@ -165,7 +170,7 @@ class NativeReportPresenter(ReportPresenter):
         dividends_by_year['N'] -= dividends_by_year['N'].iloc[0] - 1
         dividends_presenter = dividends_by_year.copy(deep=True)
         dividends_presenter['date'] = dividends_presenter['date'].dt.date
-        if self.rounding_enabled:
+        if self.simple_view:
             apply_round_for_dataframe(dividends_presenter, {'rate'}, 4)
             apply_round_for_dataframe(dividends_presenter, {'amount', 'amount_local', 'tax_paid', 'tax_paid_local'}, 2)
             dividends_presenter = dividends_presenter.drop(columns=['tax_rate'])
@@ -181,7 +186,7 @@ class NativeReportPresenter(ReportPresenter):
 
         feed_presenter = fees_by_year.copy(deep=True)
         feed_presenter['date'] = feed_presenter['date'].dt.date
-        if self.rounding_enabled:
+        if self.simple_view:
             apply_round_for_dataframe(feed_presenter, {'rate'}, 4)
             apply_round_for_dataframe(feed_presenter, {'amount', 'amount_local'}, 2)
 
@@ -196,7 +201,7 @@ class NativeReportPresenter(ReportPresenter):
 
         interests_presenter = interests_by_year.copy(deep=True)
         interests_presenter['date'] = interests_presenter['date'].dt.date
-        if self.rounding_enabled:
+        if self.simple_view:
             apply_round_for_dataframe(interests_presenter, {'rate'}, 4)
             apply_round_for_dataframe(interests_presenter, {'amount', 'amount_local'}, 2)
 
@@ -215,15 +220,37 @@ class NativeReportPresenter(ReportPresenter):
         trades_presenter['settle_date'] = trades_presenter['settle_date'].dt.date
         trades_presenter['ticker_name'] = trades_presenter.apply(lambda x: str(x.name[1]), axis=1)
 
-        trades_presenter = trades_presenter[[
-            'ticker_name', 'date', 'settle_date', 'quantity', 'price', 'fee_per_piece', 'price_local',
-            'fee_per_piece_local', 'fee', 'total', 'total_local', 'settle_rate', 'fee_rate', 'profit_local',
-        ]]
+        if self.income_and_expenses_mode:
+            trades_presenter = trades_presenter[[
+                'ticker_name', 'date', 'settle_date', 'quantity', 'price', 'fee_per_piece', 'price_local',
+                'fee_per_piece_local', 'fee', 'total', 'total_local', 'settle_rate', 'fee_rate', 'profit_local',
+            ]]
+            if self.simple_view:
+                apply_round_for_dataframe(
+                    trades_presenter,
+                    {'price', 'total', 'total_local', 'profit', 'profit_local'},
+                    2,
+                )
+                apply_round_for_dataframe(
+                    trades_presenter,
+                    {'fee', 'settle_rate', 'fee_rate'},
+                    4,
+                )
+                trades_presenter = trades_presenter.drop(
+                    columns=['fee_per_piece', 'fee_per_piece_local', 'price_local'],
+                )
 
-        if self.rounding_enabled:
-            apply_round_for_dataframe(trades_presenter, {'price', 'total', 'total_local', 'profit_local'}, 2)
-            apply_round_for_dataframe(trades_presenter, {'fee', 'settle_rate', 'fee_rate'}, 4)
-            trades_presenter = trades_presenter.drop(columns=['fee_per_piece', 'fee_per_piece_local', 'price_local'])
+        else:
+            trades_presenter = trades_presenter[[
+                'ticker_name', 'date', 'settle_date', 'quantity', 'price', 'fee', 'total',
+                'profit', 'rate', 'profit_local',
+            ]]
+            if self.simple_view:
+                apply_round_for_dataframe(
+                    trades_presenter,
+                    {'price', 'fee', 'total', 'profit', 'rate', 'profit_local'},
+                    4,
+                )
 
         self._append_padding()
         self._append_header('TRADES')
@@ -231,17 +258,30 @@ class NativeReportPresenter(ReportPresenter):
 
         self._append_padding()
         self._append_header('TRADES RESULTS BEFORE TAXES')
-        trades_summary_presenter = trades_by_year.copy(deep=True).groupby(lambda idx: (
-            trades_by_year.loc[idx, 'ticker'].kind,
-            'expenses' if trades_by_year.loc[idx, 'quantity'] > 0 else 'income',
-        ))['total_local'].sum().reset_index()
-        trades_summary_presenter = trades_summary_presenter['index'].apply(pandas.Series).join(trades_summary_presenter).pivot(index=0, columns=1, values='total_local')
-        trades_summary_presenter.index.name = ''
-        trades_summary_presenter.columns.name = ''
-        trades_summary_presenter['profit'] = trades_summary_presenter['income'] + trades_summary_presenter['expenses']
 
-        if self.rounding_enabled:
-            apply_round_for_dataframe(trades_summary_presenter, {'expenses', 'income', 'profit'}, 2)
+        if self.income_and_expenses_mode:
+            trades_summary_presenter = trades_by_year.copy(deep=True).groupby(lambda idx: (
+                trades_by_year.loc[idx, 'ticker'].kind,
+                'expenses' if trades_by_year.loc[idx, 'quantity'] > 0 else 'income',
+            ))['total_local'].sum().reset_index()
+            trades_summary_presenter = trades_summary_presenter['index'].apply(pandas.Series).join(trades_summary_presenter).pivot(index=0, columns=1, values='total_local')
+            trades_summary_presenter.index.name = ''
+            trades_summary_presenter.columns.name = ''
+            trades_summary_presenter['profit'] = trades_summary_presenter['income'] + trades_summary_presenter['expenses']
+
+            if self.simple_view:
+                apply_round_for_dataframe(trades_summary_presenter, {'expenses', 'income', 'profit'}, 2)
+
+        else:
+            trades_summary_presenter = trades_by_year.copy(deep=True).groupby(
+                lambda idx: trades_by_year.loc[idx, 'ticker'].kind
+            )[['profit', 'profit_local']].sum().reset_index().rename(columns={'index': 'kind'})
+            trades_summary_presenter = trades_summary_presenter[['kind', 'profit', 'profit_local']]
+            trades_summary_presenter.index.name = ''
+            trades_summary_presenter.columns.name = ''
+
+            if self.simple_view:
+                apply_round_for_dataframe(trades_summary_presenter, {'profit', 'profit_local'}, 4)
 
         self._append_table(trades_summary_presenter.reset_index())
 
@@ -322,7 +362,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
         trades_presenter['fee_currency_code'] = trades_presenter.apply(lambda x: x.fee.currency.iso_numeric_code, axis=1)
 
         columns = ['Дата операции', 'Код', 'Наименование', 'Количество ЦБ', 'Сумма в валюте', 'Код валюты', 'Курс ЦБ', 'Сумма в рублях']
-        if self.rounding_enabled:
+        if self.simple_view:
             apply_round_for_dataframe(trades_presenter, {'raw_settle_rate', 'raw_fee_rate'}, 4)
             apply_round_for_dataframe(trades_presenter, {'raw_total_amount', 'raw_fee_amount', 'raw_total_amount_local', 'raw_fee_amount_local'}, 2)
 
@@ -396,7 +436,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
         # однако кмк и эти комиссии можно подвести под НК РФ 214.1.10 пункт 12
         feed_presenter['description'] = feed_presenter.apply(lambda x: 'Комиссия за ведение счёта' if x.raw_amount > 0 else 'Возврат комиссии', axis=1)
 
-        if self.rounding_enabled:
+        if self.simple_view:
             apply_round_for_dataframe(feed_presenter, {'raw_rate'}, 4)
             apply_round_for_dataframe(feed_presenter, {'raw_amount', 'raw_amount_local'}, 2)
 
@@ -428,7 +468,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
         interests_presenter['total_tax'] = interests_presenter.apply(lambda x: x.raw_amount_local * self.TAX_RATE, axis=1)
         interests_presenter['unpaid_tax'] = interests_presenter.apply(lambda x: x.total_tax, axis=1)
 
-        if self.rounding_enabled:
+        if self.simple_view:
             apply_round_for_dataframe(interests_presenter, {'raw_rate'}, 4)
             apply_round_for_dataframe(interests_presenter, {'raw_amount', 'raw_amount_local'}, 2)
 
@@ -467,7 +507,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
         dividends_presenter['total_tax'] = dividends_presenter.apply(lambda x: x.raw_amount_local * self.TAX_RATE, axis=1)
         dividends_presenter['unpaid_tax'] = dividends_presenter.apply(lambda x: x.total_tax - x.raw_tax_paid_local, axis=1)
 
-        if self.rounding_enabled:
+        if self.simple_view:
             apply_round_for_dataframe(dividends_presenter, {'raw_rate'}, 4)
             apply_round_for_dataframe(dividends_presenter, {'raw_amount', 'raw_amount_local', 'raw_tax_paid', 'raw_tax_paid_local'}, 2)
 
