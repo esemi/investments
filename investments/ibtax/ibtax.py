@@ -28,14 +28,25 @@ CURRENCY_CONVERTERS = frozendict({
 })
 
 
-def prepare_trades_report(finished_trades: List[FinishedTrade], currency_converter: currency_rates.ExchangeRatesInt) -> pandas.DataFrame:
+def prepare_trades_report(
+    finished_trades: List[FinishedTrade],
+    currency_converter: currency_rates.ExchangeRatesInt,
+    country_specific: country.CountryOfResidence = country.CountryOfResidence.RU
+) -> pandas.DataFrame:
     """
-    Расчёт расхода/дохода и финансового результата по закрытым сделкам.
+    Расчёт финансового результата по закрытым сделкам.
 
-    Общая методика расчёта расхода/дохода по сделке:
-    [сумма сделки] * [курс валюты на дату поставки] +/- [сумма комиссии] * [курс валюты на дату сделки]
+    Общая методика расчёта расхода/дохода по сделке по НК РФ:
+    [сумма сделки] * [курс валюты на дату поставки] +/- [сумма комиссий] * [курс валюты на дату сделки]
+
+    Общая методика расчёта прибыли по сделке по НК Чешской Республики:
+    ([сумма сделки] +/- [сумма комиссий]) * [курс валюты на дату закрытия сделки]
 
     """
+
+    # расчёт в режиме доходы минус расходы, корректен для НК РФ
+    income_and_expenses_mode = country_specific is country.CountryOfResidence.RU
+
     trade_date_column = 'trade_date'
     tax_date_column = 'settle_date'
 
@@ -48,27 +59,39 @@ def prepare_trades_report(finished_trades: List[FinishedTrade], currency_convert
     tax_years = df.groupby('N')[tax_date_column].max().map(lambda x: x.year).rename('tax_year')
     df = df.join(tax_years, how='left', on='N')
 
-    df['price_local'] = df.apply(lambda x: currency_converter.convert_to_base_currency(x['price'], x[tax_date_column]), axis=1)
-    df['fee_per_piece_local'] = df.apply(lambda x: currency_converter.convert_to_base_currency(x['fee_per_piece'], x[trade_date_column]), axis=1)
     df['fee'] = df.apply(lambda x: (x['fee_per_piece'] * abs(x['quantity'])), axis=1)
-
+    df['settle_rate'] = df.apply(lambda x: currency_converter.get_rate(x['price'].currency, x[tax_date_column]), axis=1)
     df['total'] = df.apply(
         lambda x: compute_total_cost(x['quantity'], x['price'], x['fee_per_piece']),
         axis=1,
     )
-    df['total_local'] = df.apply(
-        lambda x: compute_total_cost(x['quantity'], x['price_local'], x['fee_per_piece_local']),
-        axis=1,
-    )
-
-    df['settle_rate'] = df.apply(lambda x: currency_converter.get_rate(x['price'].currency, x[tax_date_column]), axis=1)
-    df['fee_rate'] = df.apply(lambda x: currency_converter.get_rate(x['fee_per_piece'].currency, x[trade_date_column]), axis=1)
-    df['profit_local'] = df['total_local']
-
-    profit = df.groupby('N')['profit_local'].sum().reset_index().set_index('N')
+    df['profit'] = df['total']
+    profit = df.groupby('N')['profit'].sum().reset_index().set_index('N')
     df = df.join(profit, how='left', on='N', lsuffix='_delete')
-    df.drop(columns=['profit_local_delete'], axis=0, inplace=True)
-    df.loc[~df.index.isin(df.groupby('N')[trade_date_column].idxmax()), 'profit_local'] = Money(0, Currency.RUB)
+    df.loc[~df.index.isin(df.groupby('N')[trade_date_column].idxmax()), 'profit'] = 0
+
+    empty_amount = Money(0, currency_converter.base_currency)
+    if income_and_expenses_mode:
+        df['price_local'] = df.apply(lambda x: currency_converter.convert_to_base_currency(x['price'], x[tax_date_column]), axis=1)
+        df['fee_per_piece_local'] = df.apply(lambda x: currency_converter.convert_to_base_currency(x['fee_per_piece'], x[trade_date_column]), axis=1)
+        df['fee_rate'] = df.apply(lambda x: currency_converter.get_rate(x['fee_per_piece'].currency, x[trade_date_column]), axis=1)
+        df['total_local'] = df.apply(
+            lambda x: compute_total_cost(x['quantity'], x['price_local'], x['fee_per_piece_local']),
+            axis=1,
+        )
+        df['profit_local'] = df['total_local']
+        profit_local = df.groupby('N')['profit_local'].sum().reset_index().set_index('N')
+        df = df.join(profit_local, how='left', on='N', lsuffix='_delete')
+        df.drop(columns=['profit_local_delete'], axis=0, inplace=True)
+
+        df.loc[~df.index.isin(df.groupby('N')[trade_date_column].idxmax()), 'profit_local'] = empty_amount
+
+    else:
+        df['rate'] = df['settle_rate']
+        df['profit_local'] = df.apply(
+            lambda x: currency_converter.convert_to_base_currency(x['profit'] or empty_amount, x[tax_date_column]),
+            axis=1,
+        )
 
     return df
 
@@ -209,8 +232,6 @@ def main():
         cache_dir=args.cache_dir,
         sandbox_mode=args.disable_currency_convert,
     )
-    # todo adopt native-trades
-    # todo cz-tax report impl
 
     dividends_report = prepare_dividends_report(dividends, currency_converter, args.verbose) if dividends else None
     fees_report = prepare_fees_report(fees, currency_converter, args.verbose) if fees else None
@@ -220,7 +241,11 @@ def main():
     finished_trades = analyzer.finished_trades
     portfolio = analyzer.final_portfolio
 
-    trades_report = prepare_trades_report(finished_trades, currency_converter) if finished_trades else None
+    trades_report = prepare_trades_report(
+        finished_trades,
+        currency_converter,
+        args.country,
+    ) if finished_trades else None
 
     presenter = REPORT_TYPES.get(args.report_type)(args.verbose, args.save_to, args.country)
     presenter.prepare_report(trades_report, dividends_report, fees_report, interests_report, portfolio, args.years)
