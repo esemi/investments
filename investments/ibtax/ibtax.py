@@ -7,7 +7,6 @@ import pandas  # type: ignore
 from frozendict import frozendict  # type: ignore
 
 from investments.calculators import compute_total_cost
-from investments.currency import Currency
 from investments.data_providers import cbr, cnb, currency_rates
 from investments.dividend import Dividend
 from investments.fees import Fee
@@ -31,10 +30,9 @@ CURRENCY_CONVERTERS = frozendict({
 def prepare_trades_report(
     finished_trades: List[FinishedTrade],
     currency_converter: currency_rates.ExchangeRatesInt,
-    country_specific: country.CountryOfResidence = country.CountryOfResidence.RU
+    country_specific: country.CountryOfResidence = country.CountryOfResidence.RU,
 ) -> pandas.DataFrame:
-    """
-    Расчёт финансового результата по закрытым сделкам.
+    """Расчёт финансового результата по закрытым сделкам.
 
     Общая методика расчёта расхода/дохода по сделке по НК РФ:
     [сумма сделки] * [курс валюты на дату поставки] +/- [сумма комиссий] * [курс валюты на дату сделки]
@@ -43,7 +41,6 @@ def prepare_trades_report(
     ([сумма сделки] +/- [сумма комиссий]) * [курс валюты на дату закрытия сделки]
 
     """
-
     # расчёт в режиме доходы минус расходы, корректен для НК РФ
     income_and_expenses_mode = country_specific is country.CountryOfResidence.RU
 
@@ -56,7 +53,7 @@ def prepare_trades_report(
     df['date'] = df[trade_date_column].dt.date
     df[tax_date_column] = pandas.to_datetime(df[tax_date_column])
 
-    tax_years = df.groupby('N')[tax_date_column].max().map(lambda x: x.year).rename('tax_year')
+    tax_years = df.groupby('N')[tax_date_column].max().map(lambda x: x.year).rename('tax_year')  # noqa: WPS204
     df = df.join(tax_years, how='left', on='N')
 
     df['fee'] = df.apply(lambda x: (x['fee_per_piece'] * abs(x['quantity'])), axis=1)
