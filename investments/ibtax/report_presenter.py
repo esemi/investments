@@ -228,7 +228,7 @@ class NativeReportPresenter(ReportPresenter):
             if self.simple_view:
                 apply_round_for_dataframe(
                     trades_presenter,
-                    {'price', 'total', 'total_local', 'profit', 'profit_local'},
+                    {'price', 'total', 'total_local', 'profit_local'},
                     2,
                 )
                 apply_round_for_dataframe(
