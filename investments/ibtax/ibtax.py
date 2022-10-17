@@ -1,6 +1,7 @@
 import argparse
 import logging
 import os
+import sys
 from typing import List
 
 import pandas  # type: ignore
@@ -201,6 +202,8 @@ def _parse_cli_args() -> argparse.Namespace:
 
 
 def main():
+    sys.stdout.reconfigure(encoding='utf-8')
+
     args = _parse_cli_args()
 
     if args.verbose:
