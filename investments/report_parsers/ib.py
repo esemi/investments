@@ -319,7 +319,7 @@ class InteractiveBrokersReportParser:
                 break
 
         if not found:
-            raise Exception(f'dividend not found for {ticker} on {date}')
+            logging.warning(f'dividend not found for WHT {ticker} on {date} ({f=})')
 
     def _parse_dividends(self, f: Dict[str, str]):
         div_symbol, div_type = _parse_dividend_description(f['Description'])
