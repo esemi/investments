@@ -29,6 +29,7 @@ class Currency(Enum):
     SEK = (('SEK',), '752', 'R01770')
     CHF = (('CHF',), '756', 'R01775')
     TRY = (('TRY',), '949', 'R01700J')
+    CNH = (('CNH',), '156', 'R01375')  # CNY in cbr.ru
 
     def __init__(self, aliases: tuple[str], iso_code: str, cbr_code: str):
         self._iso_code = iso_code
