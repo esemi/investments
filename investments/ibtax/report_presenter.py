@@ -173,11 +173,12 @@ class NativeReportPresenter(ReportPresenter):
     def _append_portfolio_report(self, portfolio: list[PortfolioElement]):
         self._append_padding()
         self._append_header('PORTFOLIO')
-        self._append_table(
-            [[str(elem.ticker), elem.quantity] for elem in portfolio],
-            headers=['Ticker', 'Quantity'],
-            colalign=('left',),
-        )
+        if portfolio:
+            self._append_table(
+                [[str(elem.ticker), elem.quantity] for elem in portfolio],
+                headers=['Ticker', 'Quantity'],
+                colalign=('left',),
+            )
 
     def _append_dividends_report(self, dividends: pandas.DataFrame, year: int):
         dividends_by_year = self.filter_by_year(dividends, year)
