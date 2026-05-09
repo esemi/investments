@@ -1,6 +1,7 @@
 import datetime
 import re
 import xml.etree.ElementTree as ET
+from decimal import Decimal
 
 from investments.currency import Currency
 from investments.dividend import Dividend
@@ -293,7 +294,7 @@ class OpenBrokerFRParser:
                     ticker=ticker,
                     trade_date=_parse_datetime(f['conclusion_time']),
                     settle_date=_parse_datetime(f['execution_date']),
-                    quantity=int(qnty),
+                    quantity=Decimal(int(qnty)),
                     price=price,
                     fee=Money(f['broker_commission'], Currency.parse(f['broker_commission_currency_code'])),
                 )

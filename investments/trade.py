@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal
 from typing import NamedTuple
 
 from investments.money import Money
@@ -9,7 +10,7 @@ class Trade(NamedTuple):
     ticker: Ticker
     trade_date: datetime.datetime
     settle_date: datetime.date
-    quantity: int
+    quantity: Decimal
 
     # цена одной бумаги
     price: Money

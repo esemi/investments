@@ -1,6 +1,7 @@
 import datetime
 from collections import defaultdict
 from collections.abc import Iterable
+from decimal import Decimal
 from typing import Any, NamedTuple
 
 from investments.calculators import compute_total_cost
@@ -20,7 +21,7 @@ class FinishedTrade(NamedTuple):
     settle_date: datetime.date
 
     # количество бумаг, положительное для операции покупки, отрицательное для операции продажи
-    quantity: int
+    quantity: Decimal
 
     # цена одной бумаги, всегда положительная
     price: Money
@@ -35,7 +36,7 @@ class FinishedTrade(NamedTuple):
 
 class PortfolioElement(NamedTuple):
     ticker: Ticker
-    quantity: int
+    quantity: Decimal
 
 
 class TradesAnalyzer:
@@ -117,16 +118,16 @@ class _TradesFIFO:
         self._portfolio = defaultdict(list)
 
     @staticmethod
-    def sign(v: int) -> int:
+    def sign(v: Decimal) -> int:
         assert v != 0
         return -1 if v < 0 else 1
 
-    def put(self, quantity: int, trade: Trade):
+    def put(self, quantity: Decimal, trade: Trade):
         """
         Put trade to the storage.
 
         Args:
-            quantity (int): The real quantity of the trade, >0 for BUY trades & <0 for SELL trades
+            quantity (Decimal): The real quantity of the trade, >0 for BUY trades & <0 for SELL trades
             trade (Trade): Base trade, quantity field not used
         """
         assert self.sign(quantity) == self.sign(trade.quantity)
@@ -141,12 +142,12 @@ class _TradesFIFO:
             }
         )
 
-    def match(self, quantity: int, ticker: Ticker) -> tuple[Trade | None, int]:
+    def match(self, quantity: Decimal, ticker: Ticker) -> tuple[Trade | None, Decimal]:
         """
         Try to match trade.
 
         Args:
-            quantity (int): The real quantity of the trade, >0 for BUY trades & <0 for SELL trades
+            quantity (Decimal): The real quantity of the trade, >0 for BUY trades & <0 for SELL trades
             ticker (Ticker): Ticker to match
 
         Returns:
@@ -154,14 +155,14 @@ class _TradesFIFO:
             quantity: Real quantity 'used' from matched_trade
         """
         if (ticker not in self._portfolio) or (not self._portfolio[ticker]):
-            return None, 0
+            return None, Decimal(0)
 
         front = self._portfolio[ticker][0]
         fqsign = self.sign(front['quantity'])
 
         # only match BUY with SELL and vice versa
         if self.sign(quantity) == fqsign:
-            return None, 0
+            return None, Decimal(0)
 
         q = fqsign * min(abs(quantity), abs(front['quantity']))
         if q == front['quantity']:
