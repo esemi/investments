@@ -34,8 +34,15 @@ class ExchangeRatesRUB(ExchangeRatesInt):
         for rec in tree.findall('Record'):
             assert rec.get('Id') == currency.cbr_code
             d = datetime.datetime.strptime(rec.attrib['Date'], '%d.%m.%Y').date()
-            v = rec.findtext('Value')
-            assert isinstance(v, str)
-            rates_data.append((d, Money(v.replace(',', '.'), self.base_currency)))
+            unit_rate = rec.findtext('VunitRate')
+            if unit_rate is not None:
+                rate = Money(unit_rate.replace(',', '.'), self.base_currency)
+            else:
+                value = rec.findtext('Value')
+                nominal = rec.findtext('Nominal')
+                assert isinstance(value, str)
+                assert isinstance(nominal, str)
+                rate = Money(value.replace(',', '.'), self.base_currency) / int(nominal)
+            rates_data.append((d, rate))
 
         return rates_data
