@@ -3,7 +3,7 @@
 
 ![Tests status](https://github.com/esemi/investments/workflows/tests/badge.svg)
 
-Изначально форк [cdump/investments](https://github.com/cdump/investments), сейчас развивается отдельно: поддержка налогового резидентства Чехии (`--country cz`) и прочие доработки.
+Изначально форк [cdump/investments](https://github.com/cdump/investments), сейчас развивается отдельно и в первую очередь под налоговое резидентство Чехии (`--country cz` по умолчанию).
 
 ## Установка/обновление
 Нужен Python 3.14+ и [pipx](https://pipx.pypa.io/stable/installation/):
@@ -27,12 +27,22 @@ $ pipx install --force git+https://github.com/esemi/investments.git@<tag>
 > поэтому конфликта нет.
 
 ## Утилита ibtax
-Расчет прибыли Interactive Brokers для уплаты налогов для резидентов РФ
+Расчет прибыли Interactive Brokers для уплаты налогов. По умолчанию считает для налоговых резидентов Чехии (`--country cz`),
+режим для резидентов РФ включается через `--country ru`.
 
+### ibtax для Чехии (по умолчанию)
+- расчёт финансового результата в соответствии с налоговым кодексом ЧР - прибыль в валюте переводится в кроны по курсу на дату закрытия сделки
+- конвертация по курсу [ČNB](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/index.html)
+- поддержка валют USD, RUB, EUR, AUD, GBP, CAD, CZK, DKK, HKD, HUF, KRW, NOK, PLN, SGD, ZAR, SEK, CHF, TRY, CNH
+
+*Пример отчета:*
+![ibtax report example](./images/ibtax_cz.jpg)
+
+### ibtax для РФ (`--country ru`)
 - расчёт финансового результата в соответствии с НК РФ - доходы минус расходы 
 - расчет сделок по методу ФИФО, учет даты расчетов (settle date)
 - конвертация по курсу ЦБ РФ
-- поддержка валют USD, RUB, EUR, AUD, GBP, CAD, CZK, DKK, HKD, HUF, YEN, KRW, NOK, PLN, SGD, ZAR, SEK, CHF, TRY
+- поддержка валют USD, RUB, EUR, AUD, GBP, CAD, CZK, DKK, HKD, HUF, YEN, KRW, NOK, PLN, SGD, ZAR, SEK, CHF, TRY, CNH
 - раздельный результат сделок по акциям и опционам + дивиденды
 - учёт начисленных процентов на остаток по счету
 - учёт комиссий по сделкам
@@ -42,17 +52,6 @@ $ pipx install --force git+https://github.com/esemi/investments.git@<tag>
 
 *Пример отчета:*
 ![ibtax report example](./images/ibtax_2020.jpg)
-
-
-### ibtax + Cz
-Особенности работы утилиты для Чешского налогового кодекса.
-
-- расчёт финансового результата в соответствии с НК ЧР - прибыль в валюте переводится в кроны по курсу на дату закрытия сделки 
-- конвертация по курсу [ČNB](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/index.html)
-- поддержка валют USD, RUB, EUR, AUD, GBP, CAD, CZK, DKK, HKD, HUF, KRW, NOK, PLN, SGD, ZAR, SEK, CHF, TRY
-
-*Пример отчета:*
-![ibtax report example](./images/ibtax_cz.jpg)
 
 
 ### Запуск
@@ -73,14 +72,14 @@ $ ibtax --verbose ...
 $ ibtax --save-to /path/to/ibtax-report.pdf ...
 ```
 
-#### Подготовка пояснительной записки с расчётами для подачи 3-НДФЛ
+#### Расчёт для резидентов РФ
 ```
-$ ibtax --years=2020 --report-type ndfl --save-to /path/to/ibtax-report.pdf ...
+$ ibtax --country ru ...
 ```
 
-#### Просмотр отчёта адаптированного для резидентов Чешской Республики
+#### Подготовка пояснительной записки с расчётами для подачи 3-НДФЛ (только РФ)
 ```
-$ ibtax --country cz ...
+$ ibtax --country ru --years=2020 --report-type ndfl --save-to /path/to/ibtax-report.pdf ...
 ```
 
 

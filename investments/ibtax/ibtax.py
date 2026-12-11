@@ -190,14 +190,17 @@ def _parse_cli_args() -> argparse.Namespace:
     parser.add_argument(
         '--country',
         type=country.CountryOfResidence,
-        default=country.CountryOfResidence.RU,
+        default=country.CountryOfResidence.CZ,
         choices=list(country.CountryOfResidence),
-        help='country of tax residence [ru by default]',
+        help='country of tax residence [cz by default]',
     )
     parser.add_argument('--save-to', type=str, default=None, help='filepath for save report')
     parser.add_argument('--disable-currency-convert', nargs='?', default=False, const=True, help='disable all currency conversions')
 
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.report_type == 'ndfl' and args.country is not country.CountryOfResidence.RU:
+        parser.error('--report-type ndfl requires --country ru')
+    return args
 
 
 def main():
