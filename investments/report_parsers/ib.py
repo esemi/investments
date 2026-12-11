@@ -186,9 +186,12 @@ class InteractiveBrokersReportParser:
         # 1. parse tickers info
         for ac_fname in activity_csvs:
             with open(ac_fname, newline='') as ac_fh:
-                self._real_parse_activity_csv(csv.reader(ac_fh, delimiter=','), {
-                    'Financial Instrument Information': self._parse_instrument_information,
-                })
+                self._real_parse_activity_csv(
+                    csv.reader(ac_fh, delimiter=','),
+                    {
+                        'Financial Instrument Information': self._parse_instrument_information,
+                    },
+                )
 
         # 2. parse settle_date from trade confirmation
         for tc_fname in trade_confirmation_csvs:
@@ -198,21 +201,24 @@ class InteractiveBrokersReportParser:
         # 3. parse everything else from activity (trades, dividends, ...)
         for activity_fname in activity_csvs:
             with open(activity_fname, newline='') as activity_fh:
-                self._real_parse_activity_csv(csv.reader(activity_fh, delimiter=','), {
-                    'Trades': self._parse_trades,
-                    'Dividends': self._parse_dividends,
-                    'Withholding Tax': self._parse_withholding_tax,
-                    'Deposits & Withdrawals': self._parse_deposits,
-                    # 'Account Information', 'Cash Report', 'Change in Dividend Accruals', 'Change in NAV',
-                    # 'Codes',
-                    'Fees': self._parse_fees,
-                    # 'Interest Accruals',
-                    'Interest': self._parse_interests,
-                    # 'Mark-to-Market Performance Summary',
-                    # 'Net Asset Value', 'Notes/Legal Notes', 'Open Positions', 'Realized & Unrealized Performance Summary',
-                    # 'Statement', '\ufeffStatement', 'Total P/L for Statement Period', 'Transaction Fees',
-                    'Cash Report': self._parse_cash_report,
-                })
+                self._real_parse_activity_csv(
+                    csv.reader(activity_fh, delimiter=','),
+                    {
+                        'Trades': self._parse_trades,
+                        'Dividends': self._parse_dividends,
+                        'Withholding Tax': self._parse_withholding_tax,
+                        'Deposits & Withdrawals': self._parse_deposits,
+                        # 'Account Information', 'Cash Report', 'Change in Dividend Accruals', 'Change in NAV',
+                        # 'Codes',
+                        'Fees': self._parse_fees,
+                        # 'Interest Accruals',
+                        'Interest': self._parse_interests,
+                        # 'Mark-to-Market Performance Summary',
+                        # 'Net Asset Value', 'Notes/Legal Notes', 'Open Positions', 'Realized & Unrealized Performance Summary',
+                        # 'Statement', '\ufeffStatement', 'Total P/L for Statement Period', 'Transaction Fees',
+                        'Cash Report': self._parse_cash_report,
+                    },
+                )
 
         # 4. sort
         self._trades.sort(key=lambda x: x.trade_date)
@@ -284,14 +290,16 @@ class InteractiveBrokersReportParser:
         settle_date = self._settle_dates.get_date(ticker.symbol, dt)
         assert settle_date is not None
 
-        self._trades.append(Trade(
-            ticker=ticker,
-            trade_date=dt,
-            settle_date=settle_date,
-            quantity=_parse_trade_quantity(f['Quantity']) * quantity_multiplier,
-            price=Money(f['T. Price'], currency),
-            fee=Money(f['Comm/Fee'], currency),
-        ))
+        self._trades.append(
+            Trade(
+                ticker=ticker,
+                trade_date=dt,
+                settle_date=settle_date,
+                quantity=_parse_trade_quantity(f['Quantity']) * quantity_multiplier,
+                price=Money(f['T. Price'], currency),
+                fee=Money(f['Comm/Fee'], currency),
+            )
+        )
 
     def _parse_withholding_tax(self, f: dict[str, str]):
         div_symbol, div_type = _parse_dividend_description(f['Description'])
@@ -304,7 +312,7 @@ class InteractiveBrokersReportParser:
         for i, v in enumerate(self._dividends):
             # difference in reports for the same past year, but generated in different time
             # read more at https://github.com/cdump/investments/issues/17
-            cash_choice_hack = (v.dtype == 'Cash Dividend' and div_type == 'Choice Dividend')
+            cash_choice_hack = v.dtype == 'Cash Dividend' and div_type == 'Choice Dividend'
 
             if v.ticker == ticker and v.date == date and (v.dtype == div_type or cash_choice_hack):
                 assert v.amount.currency == tax_amount.currency
@@ -341,13 +349,15 @@ class InteractiveBrokersReportParser:
                     return
 
         assert amount.amount > 0, f'unsupported dividend with non positive amount: {f}'
-        self._dividends.append(Dividend(
-            dtype=div_type,
-            ticker=ticker,
-            date=date,
-            amount=amount,
-            tax=Money(0, amount.currency),
-        ))
+        self._dividends.append(
+            Dividend(
+                dtype=div_type,
+                ticker=ticker,
+                date=date,
+                amount=amount,
+                tax=Money(0, amount.currency),
+            )
+        )
 
     def _parse_deposits(self, f: dict[str, str]):
         currency = Currency.parse(f['Currency'])
@@ -359,7 +369,7 @@ class InteractiveBrokersReportParser:
         currency = Currency.parse(f['Currency'])
         date = _parse_date(f['Date'])
         amount = Money(f['Amount'], currency)
-        description = f"{f['Subtitle']} - {f['Description']}"
+        description = f'{f["Subtitle"]} - {f["Description"]}'
         self._fees.append(Fee(date, amount, description))
 
     def _parse_interests(self, f: dict[str, str]):

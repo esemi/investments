@@ -8,11 +8,14 @@ from investments.data_providers.cnb import ExchangeRatesCZK
 from investments.money import Money
 
 
-@pytest.mark.parametrize(('trade_date', 'currency', 'expect_rate'), [
-    (datetime(2022, 1, 5), Currency.EUR, Money('24.580', Currency.CZK)),
-    (datetime(2022, 1, 7), Currency.USD, Money('21.626', Currency.CZK)),
-    (datetime(2022, 1, 9), Currency.RUB, Money('0.28659', Currency.CZK)),
-])
+@pytest.mark.parametrize(
+    ('trade_date', 'currency', 'expect_rate'),
+    [
+        (datetime(2022, 1, 5), Currency.EUR, Money('24.580', Currency.CZK)),
+        (datetime(2022, 1, 7), Currency.USD, Money('21.626', Currency.CZK)),
+        (datetime(2022, 1, 9), Currency.RUB, Money('0.28659', Currency.CZK)),
+    ],
+)
 def test_exchange_rates(trade_date: datetime, currency: Currency, expect_rate: Money):
     converter = ExchangeRatesCZK(year_from=2021)
 
@@ -21,11 +24,14 @@ def test_exchange_rates(trade_date: datetime, currency: Currency, expect_rate: M
     assert rate == expect_rate, f'{trade_date}: {rate} != {expect_rate}'
 
 
-@pytest.mark.parametrize(('amount', 'currency', 'expected'), [
-    (10.98, Currency.USD, '236.36646'),  # rate is 21.527
-    (10.98, Currency.RUB, '3.1355586'),  # rate is 28,557 per 100
-    (10.98, Currency.EUR, '268.1316'),  # rate is 24,420
-])
+@pytest.mark.parametrize(
+    ('amount', 'currency', 'expected'),
+    [
+        (10.98, Currency.USD, '236.36646'),  # rate is 21.527
+        (10.98, Currency.RUB, '3.1355586'),  # rate is 28,557 per 100
+        (10.98, Currency.EUR, '268.1316'),  # rate is 24,420
+    ],
+)
 def test_convert_to_base_currency(amount: float, currency: Currency, expected: str):
     converter = ExchangeRatesCZK(year_from=2021)
     rate_date = datetime(2022, 2, 15)

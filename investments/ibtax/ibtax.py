@@ -21,10 +21,12 @@ REPORT_TYPES = frozendict(
     ndfl=report_presenter.NdflDetailsReportPresenter,
 )
 
-CURRENCY_CONVERTERS = frozendict({
-    country.CountryOfResidence.RU: cbr.ExchangeRatesRUB,
-    country.CountryOfResidence.CZ: cnb.ExchangeRatesCZK,
-})
+CURRENCY_CONVERTERS = frozendict(
+    {
+        country.CountryOfResidence.RU: cbr.ExchangeRatesRUB,
+        country.CountryOfResidence.CZ: cnb.ExchangeRatesCZK,
+    }
+)
 
 
 def prepare_trades_report(
@@ -56,7 +58,7 @@ def prepare_trades_report(
     tax_years = df.groupby('N')[tax_date_column].max().map(lambda x: x.year).rename('tax_year')
     df = df.join(tax_years, how='left', on='N')
 
-    df['fee'] = df.apply(lambda x: (x['fee_per_piece'] * abs(x['quantity'])), axis=1)
+    df['fee'] = df.apply(lambda x: x['fee_per_piece'] * abs(x['quantity']), axis=1)
     df['settle_rate'] = df.apply(lambda x: currency_converter.get_rate(x['price'].currency, x[tax_date_column]), axis=1)
     df['total'] = df.apply(
         lambda x: compute_total_cost(x['quantity'], x['price'], x['fee_per_piece']),
@@ -116,10 +118,7 @@ def prepare_dividends_report(
 
 def prepare_fees_report(fees: list[Fee], currency_converter: currency_rates.ExchangeRatesInt, verbose: bool) -> pandas.DataFrame:
     operation_date_column = 'date'
-    df_data = [
-        (i + 1, pandas.to_datetime(x.date), x.amount, x.description, x.date.year)
-        for i, x in enumerate(fees)
-    ]
+    df_data = [(i + 1, pandas.to_datetime(x.date), x.amount, x.description, x.date.year) for i, x in enumerate(fees)]
     df = pandas.DataFrame(df_data, columns=['N', operation_date_column, 'amount', 'description', 'tax_year'])
 
     df['rate'] = df.apply(lambda x: currency_converter.get_rate(x['amount'].currency, x[operation_date_column]), axis=1)
@@ -136,10 +135,7 @@ def prepare_fees_report(fees: list[Fee], currency_converter: currency_rates.Exch
 
 def prepare_interests_report(interests: list[Interest], currency_converter: currency_rates.ExchangeRatesInt) -> pandas.DataFrame:
     operation_date_column = 'date'
-    df_data = [
-        (i + 1, pandas.to_datetime(x.date), x.amount, x.description, x.date.year)
-        for i, x in enumerate(interests)
-    ]
+    df_data = [(i + 1, pandas.to_datetime(x.date), x.amount, x.description, x.date.year) for i, x in enumerate(interests)]
     df = pandas.DataFrame(df_data, columns=['N', operation_date_column, 'amount', 'description', 'tax_year'])
     df['rate'] = df.apply(lambda x: currency_converter.get_rate(x['amount'].currency, x[operation_date_column]), axis=1)
     df['amount_local'] = df.apply(lambda x: currency_converter.convert_to_base_currency(x['amount'], x[operation_date_column]), axis=1)
@@ -240,11 +236,15 @@ def main():
     finished_trades = analyzer.finished_trades
     portfolio = analyzer.final_portfolio
 
-    trades_report = prepare_trades_report(
-        finished_trades,
-        currency_converter,
-        args.country,
-    ) if finished_trades else None
+    trades_report = (
+        prepare_trades_report(
+            finished_trades,
+            currency_converter,
+            args.country,
+        )
+        if finished_trades
+        else None
+    )
 
     presenter = REPORT_TYPES.get(args.report_type)(args.verbose, args.save_to, args.country)
     presenter.prepare_report(trades_report, dividends_report, fees_report, interests_report, portfolio, args.years)

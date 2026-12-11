@@ -70,9 +70,15 @@ class ReportPresenter(ABC):
         return frame_by_year
 
     @abstractmethod
-    def prepare_report(self, trades: pandas.DataFrame | None, dividends: pandas.DataFrame | None,
-                       fees: pandas.DataFrame | None, interests: pandas.DataFrame | None,
-                       portfolio: list[PortfolioElement], filter_years: list[int]):
+    def prepare_report(
+        self,
+        trades: pandas.DataFrame | None,
+        dividends: pandas.DataFrame | None,
+        fees: pandas.DataFrame | None,
+        interests: pandas.DataFrame | None,
+        portfolio: list[PortfolioElement],
+        filter_years: list[int],
+    ):
         pass
 
     def present(self):
@@ -126,9 +132,15 @@ class ReportPresenter(ABC):
 
 
 class NativeReportPresenter(ReportPresenter):
-    def prepare_report(self, trades: pandas.DataFrame | None, dividends: pandas.DataFrame | None,
-                       fees: pandas.DataFrame | None, interests: pandas.DataFrame | None,
-                       portfolio: list[PortfolioElement], filter_years: list[int]):
+    def prepare_report(
+        self,
+        trades: pandas.DataFrame | None,
+        dividends: pandas.DataFrame | None,
+        fees: pandas.DataFrame | None,
+        interests: pandas.DataFrame | None,
+        portfolio: list[PortfolioElement],
+        filter_years: list[int],
+    ):
         years = set()
         for report in (trades, dividends, fees, interests):
             if report is not None:
@@ -226,10 +238,24 @@ class NativeReportPresenter(ReportPresenter):
         trades_presenter['ticker_name'] = trades_presenter.apply(lambda x: str(x.name[1]), axis=1)
 
         if self.income_and_expenses_mode:
-            trades_presenter = trades_presenter[[
-                'ticker_name', 'date', 'settle_date', 'quantity', 'price', 'fee_per_piece', 'price_local',
-                'fee_per_piece_local', 'fee', 'total', 'total_local', 'settle_rate', 'fee_rate', 'profit_local',
-            ]]
+            trades_presenter = trades_presenter[
+                [
+                    'ticker_name',
+                    'date',
+                    'settle_date',
+                    'quantity',
+                    'price',
+                    'fee_per_piece',
+                    'price_local',
+                    'fee_per_piece_local',
+                    'fee',
+                    'total',
+                    'total_local',
+                    'settle_rate',
+                    'fee_rate',
+                    'profit_local',
+                ]
+            ]
             if self.simple_view:
                 apply_round_for_dataframe(
                     trades_presenter,
@@ -246,10 +272,20 @@ class NativeReportPresenter(ReportPresenter):
                 )
 
         else:
-            trades_presenter = trades_presenter[[
-                'ticker_name', 'date', 'settle_date', 'quantity', 'price', 'fee', 'total',
-                'profit', 'rate', 'profit_local',
-            ]]
+            trades_presenter = trades_presenter[
+                [
+                    'ticker_name',
+                    'date',
+                    'settle_date',
+                    'quantity',
+                    'price',
+                    'fee',
+                    'total',
+                    'profit',
+                    'rate',
+                    'profit_local',
+                ]
+            ]
             if self.simple_view:
                 apply_round_for_dataframe(
                     trades_presenter,
@@ -265,10 +301,17 @@ class NativeReportPresenter(ReportPresenter):
         self._append_header('TRADES RESULTS BEFORE TAXES')
 
         if self.income_and_expenses_mode:
-            trades_summary_presenter = trades_by_year.copy(deep=True).groupby(lambda idx: (
-                trades_by_year.loc[idx, 'ticker'].kind,
-                'expenses' if trades_by_year.loc[idx, 'quantity'] > 0 else 'income',
-            ))['total_local'].sum().reset_index()
+            trades_summary_presenter = (
+                trades_by_year.copy(deep=True)
+                .groupby(
+                    lambda idx: (
+                        trades_by_year.loc[idx, 'ticker'].kind,
+                        'expenses' if trades_by_year.loc[idx, 'quantity'] > 0 else 'income',
+                    )
+                )['total_local']
+                .sum()
+                .reset_index()
+            )
             trades_summary_presenter = trades_summary_presenter['index'].apply(pandas.Series).join(trades_summary_presenter).pivot(index=0, columns=1, values='total_local')
             trades_summary_presenter.index.name = ''
             trades_summary_presenter.columns.name = ''
@@ -278,9 +321,15 @@ class NativeReportPresenter(ReportPresenter):
                 apply_round_for_dataframe(trades_summary_presenter, {'expenses', 'income', 'profit'}, 2)
 
         else:
-            trades_summary_presenter = trades_by_year.copy(deep=True).groupby(
-                lambda idx: trades_by_year.loc[idx, 'ticker'].kind,
-            )[['profit', 'profit_local']].sum().reset_index().rename(columns={'index': 'kind'})
+            trades_summary_presenter = (
+                trades_by_year.copy(deep=True)
+                .groupby(
+                    lambda idx: trades_by_year.loc[idx, 'ticker'].kind,
+                )[['profit', 'profit_local']]
+                .sum()
+                .reset_index()
+                .rename(columns={'index': 'kind'})
+            )
             trades_summary_presenter = trades_summary_presenter[['kind', 'profit', 'profit_local']]
             trades_summary_presenter.index.name = ''
             trades_summary_presenter.columns.name = ''
@@ -300,9 +349,15 @@ class NdflDetailsReportPresenter(ReportPresenter):
     TRADES_EXPENSE_CODE = '201'
     TRADES_INCOME_CODE = '1530'
 
-    def prepare_report(self, trades: pandas.DataFrame | None, dividends: pandas.DataFrame | None,
-                       fees: pandas.DataFrame | None, interests: pandas.DataFrame | None,
-                       portfolio: list[PortfolioElement], filter_years: list[int]):
+    def prepare_report(
+        self,
+        trades: pandas.DataFrame | None,
+        dividends: pandas.DataFrame | None,
+        fees: pandas.DataFrame | None,
+        interests: pandas.DataFrame | None,
+        portfolio: list[PortfolioElement],
+        filter_years: list[int],
+    ):
 
         assert len(filter_years) == 1
 
@@ -346,10 +401,12 @@ class NdflDetailsReportPresenter(ReportPresenter):
 
     def _append_covering_letter(self, year: int):
         self._append_header('Пояснительная записка')
-        self._append_paragraph('{} - {}'.format(
-            f'За {year} год мною были получены доходы от источника, находящегося за пределами Российской Федерации',
-            ' - в частности, от американской брокерской компании Interactive Brokers LLC.',
-        ))
+        self._append_paragraph(
+            '{} - {}'.format(
+                f'За {year} год мною были получены доходы от источника, находящегося за пределами Российской Федерации',
+                ' - в частности, от американской брокерской компании Interactive Brokers LLC.',
+            )
+        )
         self._append_paragraph('Расчет налоговой базы и суммы налога сделан на основании отчетов брокера, прилагаемого к настоящей декларации, и представлен в данном документе.')
         self._append_paragraph('В расчете отражены доходы следующих видов: от реализации ЦБ, проценты на остаток, дивиденды.')
         self._append_paragraph('Стоимость приобретения реализованных ЦБ/ПФИ рассчитана по методу ФИФО в соответствии с НК РФ.')
@@ -388,27 +445,31 @@ class NdflDetailsReportPresenter(ReportPresenter):
             self._append_sub_header(f'Наименование ЦБ: {trade_operations["ticker_name"].iloc[0]}')
             operations = []
             for _, row in trade_operations.iterrows():
-                operations.append([
-                    row.settle_date,
-                    self.TRADES_EXPENSE_CODE if row.quantity > 0 else self.TRADES_INCOME_CODE,
-                    'Приобретение ЦБ' if row.quantity > 0 else 'Продажа ЦБ',
-                    row.quantity,
-                    row.raw_total_amount,
-                    row.currency_code,
-                    row.raw_settle_rate,
-                    row.raw_total_amount_local,
-                ])
+                operations.append(
+                    [
+                        row.settle_date,
+                        self.TRADES_EXPENSE_CODE if row.quantity > 0 else self.TRADES_INCOME_CODE,
+                        'Приобретение ЦБ' if row.quantity > 0 else 'Продажа ЦБ',
+                        row.quantity,
+                        row.raw_total_amount,
+                        row.currency_code,
+                        row.raw_settle_rate,
+                        row.raw_total_amount_local,
+                    ]
+                )
 
-                operations.append([
-                    row.date,
-                    self.TRADES_EXPENSE_CODE,
-                    'Комиссии брокера за сделку',
-                    0,
-                    row.raw_fee_amount,
-                    row.fee_currency_code,
-                    row.raw_fee_rate,
-                    row.raw_fee_amount_local,
-                ])
+                operations.append(
+                    [
+                        row.date,
+                        self.TRADES_EXPENSE_CODE,
+                        'Комиссии брокера за сделку',
+                        0,
+                        row.raw_fee_amount,
+                        row.fee_currency_code,
+                        row.raw_fee_rate,
+                        row.raw_fee_amount_local,
+                    ]
+                )
 
             self._append_table(sorted(operations, key=operator.itemgetter(0)), headers=columns)
 
@@ -487,15 +548,31 @@ class NdflDetailsReportPresenter(ReportPresenter):
         # суммы налогов округляются до целого рубля в соответствии с НК РФ
         apply_round_for_dataframe(interests_presenter, {'total_tax', 'unpaid_tax'}, 0)
 
-        interests_presenter = interests_presenter[[
-            'date', 'income_code', 'description', 'raw_amount', 'currency_code', 'raw_rate',
-            'raw_amount_local', 'total_tax', 'unpaid_tax',
-        ]]
+        interests_presenter = interests_presenter[
+            [
+                'date',
+                'income_code',
+                'description',
+                'raw_amount',
+                'currency_code',
+                'raw_rate',
+                'raw_amount_local',
+                'total_tax',
+                'unpaid_tax',
+            ]
+        ]
 
         self._append_header(f'Иные доходы за {year} год')
         columns = [
-            'Дата получения дохода', 'Код дохода', 'Наименование', 'Сумма дохода в валюте', 'Код валюты', 'Курс ЦБ', 'Сумма дохода в рублях',
-            'Исчисленный налог в рублях', 'Налог к уплате в рублях',
+            'Дата получения дохода',
+            'Код дохода',
+            'Наименование',
+            'Сумма дохода в валюте',
+            'Код валюты',
+            'Курс ЦБ',
+            'Сумма дохода в рублях',
+            'Исчисленный налог в рублях',
+            'Налог к уплате в рублях',
         ]
         self._append_sub_header('Детализация')
         self._append_table(interests_presenter, headers=columns)
@@ -526,16 +603,35 @@ class NdflDetailsReportPresenter(ReportPresenter):
         # суммы налогов округляются до целого рубля в соответствии с НК РФ
         apply_round_for_dataframe(dividends_presenter, {'total_tax', 'unpaid_tax'}, 0)
 
-        dividends_presenter = dividends_presenter[[
-            'date', 'income_code', 'ticker', 'raw_amount', 'currency_code', 'raw_rate', 'raw_amount_local', 'raw_tax_paid', 'raw_tax_paid_local',
-            'total_tax', 'unpaid_tax',
-        ]]
+        dividends_presenter = dividends_presenter[
+            [
+                'date',
+                'income_code',
+                'ticker',
+                'raw_amount',
+                'currency_code',
+                'raw_rate',
+                'raw_amount_local',
+                'raw_tax_paid',
+                'raw_tax_paid_local',
+                'total_tax',
+                'unpaid_tax',
+            ]
+        ]
 
         self._append_header(f'Доходы в виде дивидендов за {year} год')
         columns = [
-            'Дата получения дохода', 'Код дохода', 'Наименование', 'Сумма дохода в валюте', 'Код валюты',
-            'Курс ЦБ', 'Сумма дохода в рублях', 'Сумма уплаченного налога в валюте', 'Сумма уплаченного налога в рублях',
-            'Исчисленный налог в рублях', 'Налог к уплате в рублях',
+            'Дата получения дохода',
+            'Код дохода',
+            'Наименование',
+            'Сумма дохода в валюте',
+            'Код валюты',
+            'Курс ЦБ',
+            'Сумма дохода в рублях',
+            'Сумма уплаченного налога в валюте',
+            'Сумма уплаченного налога в рублях',
+            'Исчисленный налог в рублях',
+            'Налог к уплате в рублях',
         ]
         self._append_sub_header('Детализация')
         self._append_table(dividends_presenter, headers=columns)

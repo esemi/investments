@@ -48,10 +48,12 @@ class ExchangeRatesCZK(ExchangeRatesInt):
             elif currency_rate_index is not None and currency_rate_factor is not None:
                 rate_date = datetime.datetime.strptime(fields[0], '%d.%m.%Y').date()
                 rate_value = Decimal(fields[currency_rate_index]) / currency_rate_factor
-                parsed_rates.append((
-                    rate_date,
-                    Money(rate_value, self.base_currency),
-                ))
+                parsed_rates.append(
+                    (
+                        rate_date,
+                        Money(rate_value, self.base_currency),
+                    )
+                )
 
         return parsed_rates
 

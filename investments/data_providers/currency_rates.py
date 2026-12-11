@@ -4,6 +4,7 @@
 Для разных юрисдикций поставщики различаются.
 
 """
+
 import abc
 import datetime
 import logging
