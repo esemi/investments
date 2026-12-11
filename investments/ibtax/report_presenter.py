@@ -1,8 +1,8 @@
 import operator
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
 from decimal import Decimal
 from enum import Enum
-from typing import Iterable, List, Optional, Union
 
 import pandas
 from tabulate import tabulate
@@ -35,13 +35,13 @@ class ReportPresenter(ABC):
     def __init__(
         self,
         verbose: bool = False,
-        dst_filepath: Optional[str] = None,
+        dst_filepath: str | None = None,
         country: CountryOfResidence = CountryOfResidence.RU,
     ):
         assert dst_filepath is None or dst_filepath.endswith('.pdf')
 
         self._output: str = ''
-        self._dst_filepath: Optional[str] = dst_filepath
+        self._dst_filepath: str | None = dst_filepath
         self._verbose: bool = verbose
         self._display_mode: DisplayMode = DisplayMode.PDF if dst_filepath else DisplayMode.PRINT
         self._income_and_expenses_mode = country is CountryOfResidence.RU
@@ -62,7 +62,7 @@ class ReportPresenter(ABC):
         return not self._verbose
 
     @staticmethod
-    def filter_by_year(frame: pandas.DataFrame, year: int) -> Optional[pandas.DataFrame]:
+    def filter_by_year(frame: pandas.DataFrame, year: int) -> pandas.DataFrame | None:
         frame_by_year = frame[frame['tax_year'] == year].drop(columns=['tax_year'])
         if frame_by_year.empty:
             return None
@@ -70,9 +70,9 @@ class ReportPresenter(ABC):
         return frame_by_year
 
     @abstractmethod
-    def prepare_report(self, trades: Optional[pandas.DataFrame], dividends: Optional[pandas.DataFrame],
-                       fees: Optional[pandas.DataFrame], interests: Optional[pandas.DataFrame],
-                       portfolio: List[PortfolioElement], filter_years: List[int]):  # noqa: WPS319
+    def prepare_report(self, trades: pandas.DataFrame | None, dividends: pandas.DataFrame | None,
+                       fees: pandas.DataFrame | None, interests: pandas.DataFrame | None,
+                       portfolio: list[PortfolioElement], filter_years: list[int]):
         pass
 
     def present(self):
@@ -111,8 +111,8 @@ class ReportPresenter(ABC):
 
     def _append_table(
         self,
-        tabulate_data: Union[list, pandas.DataFrame],
-        headers: Union[str, List[str]] = 'keys',
+        tabulate_data: list | pandas.DataFrame,
+        headers: str | list[str] = 'keys',
         **kwargs,
     ):
         defaults = {
@@ -126,15 +126,15 @@ class ReportPresenter(ABC):
 
 
 class NativeReportPresenter(ReportPresenter):
-    def prepare_report(self, trades: Optional[pandas.DataFrame], dividends: Optional[pandas.DataFrame],
-                       fees: Optional[pandas.DataFrame], interests: Optional[pandas.DataFrame],
-                       portfolio: List[PortfolioElement], filter_years: List[int]):  # noqa: WPS318,WPS319
+    def prepare_report(self, trades: pandas.DataFrame | None, dividends: pandas.DataFrame | None,
+                       fees: pandas.DataFrame | None, interests: pandas.DataFrame | None,
+                       portfolio: list[PortfolioElement], filter_years: list[int]):
         years = set()
         for report in (trades, dividends, fees, interests):
             if report is not None:
                 years |= set(report['tax_year'].unique())
 
-        for year in years:  # noqa: WPS426
+        for year in years:
             if filter_years and (year not in filter_years):
                 continue
 
@@ -158,7 +158,7 @@ class NativeReportPresenter(ReportPresenter):
         title_bracket = '_____' * 8
         self._append_header(f'{title_bracket}  {year}  {title_bracket}')
 
-    def _append_portfolio_report(self, portfolio: List[PortfolioElement]):
+    def _append_portfolio_report(self, portfolio: list[PortfolioElement]):
         self._append_padding()
         self._append_header('PORTFOLIO')
         self._append_table(
@@ -300,9 +300,9 @@ class NdflDetailsReportPresenter(ReportPresenter):
     TRADES_EXPENSE_CODE = '201'
     TRADES_INCOME_CODE = '1530'
 
-    def prepare_report(self, trades: Optional[pandas.DataFrame], dividends: Optional[pandas.DataFrame],
-                       fees: Optional[pandas.DataFrame], interests: Optional[pandas.DataFrame],
-                       portfolio: List[PortfolioElement], filter_years: List[int]):  # noqa: WPS318,WPS319
+    def prepare_report(self, trades: pandas.DataFrame | None, dividends: pandas.DataFrame | None,
+                       fees: pandas.DataFrame | None, interests: pandas.DataFrame | None,
+                       portfolio: list[PortfolioElement], filter_years: list[int]):
 
         assert len(filter_years) == 1
 
@@ -321,8 +321,8 @@ class NdflDetailsReportPresenter(ReportPresenter):
 
     def _append_summary(
         self,
-        income: Optional[Decimal] = None,
-        expense: Optional[Decimal] = None,
+        income: Decimal | None = None,
+        expense: Decimal | None = None,
         total_tax: Decimal | int = 0,
         paid_tax: Decimal | int = 0,
     ):
@@ -346,7 +346,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
 
     def _append_covering_letter(self, year: int):
         self._append_header('Пояснительная записка')
-        self._append_paragraph('%s - %s' % (
+        self._append_paragraph('{} - {}'.format(
             f'За {year} год мною были получены доходы от источника, находящегося за пределами Российской Федерации',
             ' - в частности, от американской брокерской компании Interactive Brokers LLC.',
         ))
@@ -354,7 +354,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
         self._append_paragraph('В расчете отражены доходы следующих видов: от реализации ЦБ, проценты на остаток, дивиденды.')
         self._append_paragraph('Стоимость приобретения реализованных ЦБ/ПФИ рассчитана по методу ФИФО в соответствии с НК РФ.')
 
-    def _append_trades_report(self, trades: pandas.DataFrame, fees: Optional[pandas.DataFrame], year: int):
+    def _append_trades_report(self, trades: pandas.DataFrame, fees: pandas.DataFrame | None, year: int):
         trades_by_year = self.filter_by_year(trades, year)
         if trades_by_year is None:
             return
@@ -412,8 +412,8 @@ class NdflDetailsReportPresenter(ReportPresenter):
 
             self._append_table(sorted(operations, key=operator.itemgetter(0)), headers=columns)
 
-            income = sum((i[-1] for i in operations if i[1] == self.TRADES_INCOME_CODE))
-            expense = sum((i[-1] for i in operations if i[1] == self.TRADES_EXPENSE_CODE))
+            income = sum(i[-1] for i in operations if i[1] == self.TRADES_INCOME_CODE)
+            expense = sum(i[-1] for i in operations if i[1] == self.TRADES_EXPENSE_CODE)
             self._append_paragraph(f'Общая сумма доходов: {income} рублей')
             self._append_paragraph(f'Общая сумма расходов: {expense} рублей')
             self._append_paragraph(f'Финансовый результат: {income - expense} рублей')

@@ -293,13 +293,13 @@ Trades,SubTotal,,Stocks,USD,VT,,0,,,12,-2.01812674,0,9.981873,-13.2,"""
     assert p.trades[1].fee_per_piece.currency == Currency.USD
 
 
-@pytest.mark.parametrize("case,expected", [
+@pytest.mark.parametrize(('case', 'expected'), [
     ('2020-06-02', datetime.date(2020, 6, 2)),
     ('', None),
 ])
 def test_parse_date(case: str, expected: Any):
     if expected is None:
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match='does not match format'):
             _parse_date(case)
 
     else:

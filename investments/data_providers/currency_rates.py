@@ -7,7 +7,7 @@
 import abc
 import datetime
 import logging
-from typing import Dict, List, Optional, Tuple, cast
+from typing import cast
 
 import pandas
 
@@ -19,10 +19,10 @@ from investments.money import Money
 class ExchangeRatesInt(abc.ABC):
     _year_from: int
     _sandbox_mode: bool
-    _cache_dir: Optional[str]
-    _frames_loaded: Dict[str, pandas.DataFrame]
+    _cache_dir: str | None
+    _frames_loaded: dict[str, pandas.DataFrame]
 
-    def __init__(self, year_from: int = 2000, cache_dir: Optional[str] = None, sandbox_mode: bool = False):
+    def __init__(self, year_from: int = 2000, cache_dir: str | None = None, sandbox_mode: bool = False):
         self._year_from = year_from
         self._cache_dir = cache_dir
         self._sandbox_mode = sandbox_mode
@@ -88,5 +88,5 @@ class ExchangeRatesInt(abc.ABC):
         self._frames_loaded[frame_key] = df
 
     @abc.abstractmethod
-    def _load_rates(self, currency: Currency) -> List[Tuple[datetime.date, Money]]:
+    def _load_rates(self, currency: Currency) -> list[tuple[datetime.date, Money]]:
         pass

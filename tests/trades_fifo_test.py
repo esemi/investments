@@ -1,6 +1,5 @@
 import datetime
 from decimal import Decimal
-from typing import List
 
 import pytest
 
@@ -8,7 +7,7 @@ from investments.currency import Currency
 from investments.money import Money
 from investments.ticker import Ticker, TickerKind
 from investments.trade import Trade
-from investments.trades_fifo import TradesAnalyzer, FinishedTrade
+from investments.trades_fifo import FinishedTrade, TradesAnalyzer
 
 analyze_trades_fifo_testdata = [
     # trades: [(Date, Symbol, Quantity, Price)]
@@ -33,7 +32,7 @@ analyze_trades_fifo_testdata = [
 ]
 
 
-@pytest.mark.parametrize("trades,expect_trades", analyze_trades_fifo_testdata)
+@pytest.mark.parametrize(('trades', 'expect_trades'), analyze_trades_fifo_testdata)
 def test_analyze_trades_without_fees(trades, expect_trades):
     request_trades = []
     for date, ticker, qty, price in trades:
@@ -51,7 +50,7 @@ def test_analyze_trades_without_fees(trades, expect_trades):
 
     assert len(finished_trades) == len(
         expect_trades), f'expect {len(expect_trades)} finished trades but got {len(finished_trades)}'
-    for trade, expected in zip(finished_trades, expect_trades):
+    for trade, expected in zip(finished_trades, expect_trades, strict=False):
         assert expected[0] == trade.N, f'expect trade N={expected[0]} but got {trade.N}'
         assert expected[1] == trade.ticker.symbol, f'expect trade ticker={expected[1]} but got {trade.ticker.symbol}'
         assert expected[2] == trade.quantity, f'expect trade quantity={expected[2]} but got {trade.quantity}'
@@ -99,7 +98,7 @@ def test_trades_fees_simple():
     assert sell_trade.fee_per_piece.amount == Decimal('-0.101812674')
 
 
-def test_trades_precision() -> List[FinishedTrade]:
+def test_trades_precision() -> list[FinishedTrade]:
     ticker = Ticker(symbol='VT', kind=TickerKind.Stock)
     test_case = [
         Trade(

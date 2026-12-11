@@ -1,12 +1,11 @@
 import datetime
 import os
-from typing import Optional
 
 import pandas
 
 
 class DataFrameCache:
-    def __init__(self, cache_dir: Optional[str], cache_file: str, ttl: datetime.timedelta):
+    def __init__(self, cache_dir: str | None, cache_file: str, ttl: datetime.timedelta):
         if cache_dir is None:
             self._cache_file = None
             return
@@ -18,7 +17,7 @@ class DataFrameCache:
         self._cache_file = os.path.join(cache_dir, cache_file)
         self._ttl = ttl
 
-    def get(self) -> Optional[pandas.DataFrame]:
+    def get(self) -> pandas.DataFrame | None:
         if self._cache_file is None:
             return None
         try:

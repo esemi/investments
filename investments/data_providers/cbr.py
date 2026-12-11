@@ -6,8 +6,7 @@
 """
 
 import datetime
-import xml.etree.ElementTree as ET  # noqa:N817
-from typing import List, Tuple
+import xml.etree.ElementTree as ET
 
 import requests
 
@@ -24,14 +23,14 @@ class ExchangeRatesRUB(ExchangeRatesInt):
     def get_cache_key(self, currency: Currency) -> str:
         return f'cbrates_{currency.name}_since{self._year_from}.cache'
 
-    def _load_rates(self, currency: Currency) -> List[Tuple[datetime.date, Money]]:
+    def _load_rates(self, currency: Currency) -> list[tuple[datetime.date, Money]]:
         """Загружаем курс запрошенной валюты из кеша или с cbr.ru."""
         end_date = (datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=1)).strftime('%d/%m/%Y')
         r = requests.get(f'https://www.cbr.ru/scripts/XML_dynamic.asp?date_req1=01/01/{self._year_from}&date_req2={end_date}&VAL_NM_RQ={currency.cbr_code}')
 
         tree = ET.fromstring(r.text)
 
-        rates_data: List[Tuple[datetime.date, Money]] = []
+        rates_data: list[tuple[datetime.date, Money]] = []
         for rec in tree.findall('Record'):
             assert rec.get('Id') == currency.cbr_code
             d = datetime.datetime.strptime(rec.attrib['Date'], '%d.%m.%Y').date()

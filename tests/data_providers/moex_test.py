@@ -1,4 +1,3 @@
-import pytest  # type: ignore
 
 from investments.data_providers.moex import get_board_candles
 from investments.ticker import Ticker, TickerKind

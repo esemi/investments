@@ -1,6 +1,5 @@
 import asyncio
 import datetime
-from typing import Optional
 
 import aiohttp
 import aiomoex  # type: ignore
@@ -10,7 +9,7 @@ from investments.data_providers.cache import DataFrameCache
 from investments.ticker import Ticker
 
 
-async def async_get_board_candles(ticker: Ticker, cache_dir: Optional[str], start: str, end: Optional[str], interval: int):
+async def async_get_board_candles(ticker: Ticker, cache_dir: str | None, start: str, end: str | None, interval: int):
     cache_file = f'moex_candles_{ticker.symbol}_{start}_{end if end else "now"}_{interval}.cache'
     ttl = datetime.timedelta(days=1)
 
@@ -41,5 +40,5 @@ async def async_get_board_candles(ticker: Ticker, cache_dir: Optional[str], star
         return df
 
 
-def get_board_candles(ticker: Ticker, cache_dir: Optional[str] = None, start='2016-01-01', end=None, interval=24):
+def get_board_candles(ticker: Ticker, cache_dir: str | None = None, start='2016-01-01', end=None, interval=24):
     return asyncio.run(async_get_board_candles(ticker, cache_dir, start, end, interval))

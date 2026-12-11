@@ -46,7 +46,7 @@ analyze_portfolio_testdata = [
 ]
 
 
-@pytest.mark.parametrize("trades,expect_portfolio", analyze_portfolio_testdata)
+@pytest.mark.parametrize(('trades', 'expect_portfolio'), analyze_portfolio_testdata)
 def test_analyze_portfolio(trades: list, expect_portfolio: dict):
     request_trades = []
     for date, ticker, qty in trades:

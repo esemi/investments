@@ -1,11 +1,10 @@
 from decimal import Decimal
-from typing import Union
 
 from investments.currency import Currency
 
 
 class Money:
-    def __init__(self, amount: Union[Decimal, str, float, int], currency: Currency):
+    def __init__(self, amount: Decimal | str | float | int, currency: Currency):
         self._amount = amount if isinstance(amount, Decimal) else Decimal(str(amount))
         self._currency = currency
 
@@ -17,7 +16,7 @@ class Money:
     def amount(self) -> Decimal:
         return self._amount
 
-    def round(self, digits=0) -> 'Money':  # noqa: WPS125
+    def round(self, digits=0) -> Money:
         return Money(round(self._amount, digits), self._currency)
 
     def __repr__(self):
@@ -38,7 +37,7 @@ class Money:
             raise TypeError(f'different currencies: {self._currency} & {other.currency}')
         return self.amount < other.amount
 
-    def __add__(self, other) -> 'Money':
+    def __add__(self, other) -> Money:
         if isinstance(other, int) and other == 0:
             # useful for sum([x.amount for x in ..])
             return self
@@ -48,13 +47,13 @@ class Money:
             raise TypeError(f'different currencies: {self._currency} & {other.currency}')
         return Money(self._amount + other.amount, self._currency)
 
-    def __abs__(self) -> 'Money':
+    def __abs__(self) -> Money:
         return Money(abs(self.amount), self.currency)
 
-    def __radd__(self, other) -> 'Money':
+    def __radd__(self, other) -> Money:
         return self.__add__(other)
 
-    def __sub__(self, other) -> 'Money':
+    def __sub__(self, other) -> Money:
         if isinstance(other, int) and other == 0:
             return self
         if not isinstance(other, Money):
@@ -63,7 +62,7 @@ class Money:
             raise TypeError(f'different currencies: {self._currency} & {other.currency}')
         return Money(self._amount - other.amount, self._currency)
 
-    def __rsub__(self, other) -> 'Money':
+    def __rsub__(self, other) -> Money:
         return -1 * self.__sub__(other)
 
     def __mul__(self, mul):

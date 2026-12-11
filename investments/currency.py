@@ -1,5 +1,4 @@
 from enum import Enum, unique
-from typing import Tuple
 
 
 @unique
@@ -31,20 +30,17 @@ class Currency(Enum):
     CHF = (('CHF',), '756', 'R01775')
     TRY = (('TRY',), '949', 'R01700J')
 
-    def __init__(self, aliases: Tuple[str], iso_code: str, cbr_code: str):
+    def __init__(self, aliases: tuple[str], iso_code: str, cbr_code: str):
         self._iso_code = iso_code
         self._cbr_code = cbr_code
         self.aliases = aliases
 
     @staticmethod
     def parse(search: str):
-        try:
-            return [
-                currency_item for _, currency_item in Currency.__members__.items()  # noqa: WPS609
-                if search in currency_item.aliases
-            ][0]
-        except IndexError:
-            raise ValueError(search)
+        for currency_item in Currency:
+            if search in currency_item.aliases:
+                return currency_item
+        raise ValueError(search)
 
     def __str__(self):
         return str(self.aliases[0])

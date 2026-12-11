@@ -11,7 +11,7 @@
 import argparse
 import csv
 import logging
-from typing import Any, List
+from typing import Any
 
 from tabulate import tabulate
 
@@ -21,7 +21,7 @@ from investments.report_parsers.ib import InteractiveBrokersReportParser
 
 
 class InteractiveBrokersCashReportParser(InteractiveBrokersReportParser):
-    def parse_csv(self, *, activity_csvs: List[str], trade_confirmation_csvs: List[str]):
+    def parse_csv(self, *, activity_csvs: list[str], trade_confirmation_csvs: list[str]):
         assert len(activity_csvs) == 1
         with open(activity_csvs[0], newline='') as activity_fh:
             self._real_parse_activity_csv(csv.reader(activity_fh, delimiter=','), {
@@ -45,14 +45,14 @@ def dds_specific_round(source_amount: Money) -> Money:
     return (source_amount / 1000).round(3)
 
 
-def show_report(cash: List[Cash]):
-    currencies = set(map(lambda x: x.amount.currency, cash))
+def show_report(cash: list[Cash]):
+    currencies = {x.amount.currency for x in cash}
     logging.info(f'currency={currencies}')
 
     for currency in currencies:
         operations = [op for op in cash if op.amount.currency == currency]
-        begin_amount = dds_specific_round([op.amount for op in operations if op.description == 'Starting Cash'][0])
-        end_amount = dds_specific_round([op.amount for op in operations if op.description == 'Ending Cash'][0])
+        begin_amount = dds_specific_round(next(op.amount for op in operations if op.description == 'Starting Cash'))
+        end_amount = dds_specific_round(next(op.amount for op in operations if op.description == 'Ending Cash'))
 
         deposits_amount = Money(0, currency)
         withdrawals_amount = Money(0, currency)
@@ -67,7 +67,7 @@ def show_report(cash: List[Cash]):
         deposits_amount = dds_specific_round(deposits_amount)
         withdrawals_amount = dds_specific_round(withdrawals_amount)
 
-        report: List[List[Any]] = [
+        report: list[list[Any]] = [
             [f'{currency.name} {currency.iso_numeric_code}', 'Сумма в тысячах единиц'],
             ['Остаток денежных средств на счете на начало отчетного периода', begin_amount],
             ['Зачислено денежных средств за отчетный период', deposits_amount],

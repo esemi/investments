@@ -2,7 +2,6 @@ import argparse
 import logging
 import os
 import sys
-from typing import List
 
 import pandas
 from frozendict import frozendict  # type: ignore
@@ -29,7 +28,7 @@ CURRENCY_CONVERTERS = frozendict({
 
 
 def prepare_trades_report(
-    finished_trades: List[FinishedTrade],
+    finished_trades: list[FinishedTrade],
     currency_converter: currency_rates.ExchangeRatesInt,
     country_specific: country.CountryOfResidence = country.CountryOfResidence.RU,
 ) -> pandas.DataFrame:
@@ -54,7 +53,7 @@ def prepare_trades_report(
     df['date'] = df[trade_date_column].dt.date
     df[tax_date_column] = pandas.to_datetime(df[tax_date_column])
 
-    tax_years = df.groupby('N')[tax_date_column].max().map(lambda x: x.year).rename('tax_year')  # noqa: WPS204
+    tax_years = df.groupby('N')[tax_date_column].max().map(lambda x: x.year).rename('tax_year')
     df = df.join(tax_years, how='left', on='N')
 
     df['fee'] = df.apply(lambda x: (x['fee_per_piece'] * abs(x['quantity'])), axis=1)
@@ -95,7 +94,7 @@ def prepare_trades_report(
 
 
 def prepare_dividends_report(
-    dividends: List[Dividend],
+    dividends: list[Dividend],
     currency_converter: currency_rates.ExchangeRatesInt,
     verbose: bool,
 ) -> pandas.DataFrame:
@@ -115,7 +114,7 @@ def prepare_dividends_report(
     return df
 
 
-def prepare_fees_report(fees: List[Fee], currency_converter: currency_rates.ExchangeRatesInt, verbose: bool) -> pandas.DataFrame:
+def prepare_fees_report(fees: list[Fee], currency_converter: currency_rates.ExchangeRatesInt, verbose: bool) -> pandas.DataFrame:
     operation_date_column = 'date'
     df_data = [
         (i + 1, pandas.to_datetime(x.date), x.amount, x.description, x.date.year)
@@ -135,7 +134,7 @@ def prepare_fees_report(fees: List[Fee], currency_converter: currency_rates.Exch
     return df
 
 
-def prepare_interests_report(interests: List[Interest], currency_converter: currency_rates.ExchangeRatesInt) -> pandas.DataFrame:
+def prepare_interests_report(interests: list[Interest], currency_converter: currency_rates.ExchangeRatesInt) -> pandas.DataFrame:
     operation_date_column = 'date'
     df_data = [
         (i + 1, pandas.to_datetime(x.date), x.amount, x.description, x.date.year)

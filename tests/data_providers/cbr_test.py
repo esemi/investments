@@ -23,7 +23,7 @@ test_cases = [
 ]
 
 
-@pytest.mark.parametrize('trade_date,currency,expect_rate', test_cases)
+@pytest.mark.parametrize(('trade_date', 'currency', 'expect_rate'), test_cases)
 def test_exchange_rates_rub(trade_date: datetime, currency: Currency, expect_rate: Money):
     try:
         p = ExchangeRatesRUB(year_from=2015, cache_dir=None)

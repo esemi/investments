@@ -1,11 +1,10 @@
 import datetime
-from decimal import Decimal
 
 from investments.currency import Currency
-from investments.money import Money
-from investments.fees import Fee
 from investments.data_providers.cbr import ExchangeRatesRUB
+from investments.fees import Fee
 from investments.ibtax.ibtax import prepare_fees_report
+from investments.money import Money
 
 
 def test_simple_fees_verbose():

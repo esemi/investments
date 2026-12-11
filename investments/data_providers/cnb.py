@@ -8,7 +8,6 @@
 
 import datetime
 from decimal import Decimal
-from typing import List, Optional, Tuple
 
 import requests
 
@@ -25,10 +24,10 @@ class ExchangeRatesCZK(ExchangeRatesInt):
     def get_cache_key(self, currency: Currency) -> str:
         return f'cnb_rates_{currency.name}_since{self._year_from}.cache'
 
-    def _load_rates(self, currency: Currency) -> List[Tuple[datetime.date, Money]]:
+    def _load_rates(self, currency: Currency) -> list[tuple[datetime.date, Money]]:
         source_url_template = 'https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/year.txt?year=%d'
 
-        rates_data: List[Tuple[datetime.date, Money]] = []
+        rates_data: list[tuple[datetime.date, Money]] = []
         for year in range(self._year_from, datetime.datetime.now(datetime.UTC).year + 1):
             response = requests.get(source_url_template % year)
             response.raise_for_status()
@@ -36,8 +35,8 @@ class ExchangeRatesCZK(ExchangeRatesInt):
 
         return rates_data
 
-    def _parse_rates(self, currency: Currency, source: str) -> List[Tuple[datetime.date, Money]]:
-        parsed_rates: List[Tuple[datetime.date, Money]] = []
+    def _parse_rates(self, currency: Currency, source: str) -> list[tuple[datetime.date, Money]]:
+        parsed_rates: list[tuple[datetime.date, Money]] = []
         currency_rate_index = None
         currency_rate_factor = None
         for row in source.splitlines():
@@ -57,7 +56,7 @@ class ExchangeRatesCZK(ExchangeRatesInt):
         return parsed_rates
 
 
-def parse_rate_properties(fields: List[str], currency_name: str) -> Tuple[Optional[int], Optional[Decimal]]:
+def parse_rate_properties(fields: list[str], currency_name: str) -> tuple[int | None, Decimal | None]:
     for i, v in enumerate(fields):
         parts = v.split(' ')
         if len(parts) != 2:

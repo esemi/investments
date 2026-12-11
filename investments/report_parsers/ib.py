@@ -2,7 +2,8 @@ import csv
 import datetime
 import logging
 import re
-from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
+from collections.abc import Iterator
+from typing import NamedTuple
 
 from investments.cash import Cash
 from investments.currency import Currency
@@ -26,7 +27,7 @@ def _parse_trade_quantity(strval: str) -> int:
     return int(strval.replace(',', ''))
 
 
-def _parse_dividend_description(description: str) -> Tuple[str, str]:
+def _parse_dividend_description(description: str) -> tuple[str, str]:
     m = re.match(r'^(\w+)\s*\(\w+\) (Cash Dividend|Payment in Lieu of Dividend|Choice Dividend)', description)
     if m is None:
         raise Exception(f'unsupported dividend description "{description}"')
@@ -47,13 +48,13 @@ class NamedRowsParser:
     def __init__(self):
         self._fields = []
 
-    def parse_header(self, fields: List[str]):
+    def parse_header(self, fields: list[str]):
         self._fields = fields
 
-    def parse(self, row: List[str]) -> Dict[str, str]:
+    def parse(self, row: list[str]) -> dict[str, str]:
         error_msg = f'expect {len(self._fields)} rows {self._fields}, but got {len(row)} rows ({row})'
         assert len(row) == len(self._fields), error_msg
-        return {k: v for k, v in zip(self._fields, row)}
+        return dict(zip(self._fields, row, strict=False))
 
 
 class TickersStorage:
@@ -108,7 +109,7 @@ class SettleDate(NamedTuple):
 
 class SettleDatesStorage:
     def __init__(self):
-        self._settle_data: Dict[Tuple[str, datetime.datetime], SettleDate] = {}
+        self._settle_data: dict[tuple[str, datetime.datetime], SettleDate] = {}
 
     def __len__(self):
         return len(self._settle_data)
@@ -121,23 +122,22 @@ class SettleDatesStorage:
         order_id: str,
     ):
         existing_item = self.get(ticker, operation_date)
-        if existing_item:
-            if existing_item.settle_date != settle_date and existing_item.order_id != order_id:
-                raise AssertionError(f'Duplicate settle date for key {(ticker, operation_date)} with {order_id}')
+        if existing_item and existing_item.settle_date != settle_date and existing_item.order_id != order_id:
+            raise AssertionError(f'Duplicate settle date for key {(ticker, operation_date)} with {order_id}')
         self._settle_data[(ticker, operation_date)] = SettleDate(order_id, settle_date)
 
     def get(
         self,
         ticker: str,
         operation_date: datetime.datetime,
-    ) -> Optional[SettleDate]:
+    ) -> SettleDate | None:
         return self._settle_data.get((ticker, operation_date))
 
     def get_date(
         self,
         ticker: str,
         operation_date: datetime.datetime,
-    ) -> Optional[datetime.date]:
+    ) -> datetime.date | None:
         existing_settle_item = self.get(ticker, operation_date)
         if existing_settle_item:
             return existing_settle_item.settle_date
@@ -148,41 +148,41 @@ class InteractiveBrokersReportParser:
     def __init__(self):
         self._trades = []
         self._dividends = []
-        self._fees: List[Fee] = []
-        self._interests: List[Interest] = []
-        self._cash: List[Cash] = []
+        self._fees: list[Fee] = []
+        self._interests: list[Interest] = []
+        self._cash: list[Cash] = []
         self._deposits_and_withdrawals = []
         self._tickers = TickersStorage()
         self._settle_dates = SettleDatesStorage()
 
     def __repr__(self):
-        return f'IbParser(trades={len(self.trades)}, dividends={len(self.dividends)}, fees={len(self.fees)}, interests={len(self.interests)})'  # noqa: WPS221
+        return f'IbParser(trades={len(self.trades)}, dividends={len(self.dividends)}, fees={len(self.fees)}, interests={len(self.interests)})'
 
     @property
-    def trades(self) -> List[Trade]:
+    def trades(self) -> list[Trade]:
         return self._trades
 
     @property
-    def dividends(self) -> List[Dividend]:
+    def dividends(self) -> list[Dividend]:
         return self._dividends
 
     @property
-    def deposits_and_withdrawals(self) -> List:
+    def deposits_and_withdrawals(self) -> list:
         return self._deposits_and_withdrawals
 
     @property
-    def fees(self) -> List[Fee]:
+    def fees(self) -> list[Fee]:
         return self._fees
 
     @property
-    def interests(self) -> List[Interest]:
+    def interests(self) -> list[Interest]:
         return self._interests
 
     @property
-    def cash(self) -> List[Cash]:
+    def cash(self) -> list[Cash]:
         return self._cash
 
-    def parse_csv(self, *, activity_csvs: List[str], trade_confirmation_csvs: List[str]):
+    def parse_csv(self, *, activity_csvs: list[str], trade_confirmation_csvs: list[str]):
         # 1. parse tickers info
         for ac_fname in activity_csvs:
             with open(ac_fname, newline='') as ac_fh:
@@ -221,7 +221,7 @@ class InteractiveBrokersReportParser:
         self._deposits_and_withdrawals.sort(key=lambda x: x[0])
         self._fees.sort(key=lambda x: x.date)
 
-    def _parse_trade_confirmation_csv(self, csv_reader: Iterator[List[str]]):
+    def _parse_trade_confirmation_csv(self, csv_reader: Iterator[list[str]]):
         parser = NamedRowsParser()
         parser.parse_header(next(csv_reader))
         for row in csv_reader:
@@ -238,7 +238,7 @@ class InteractiveBrokersReportParser:
                 f['OrderID'],
             )
 
-    def _real_parse_activity_csv(self, csv_reader: Iterator[List[str]], parsers):
+    def _real_parse_activity_csv(self, csv_reader: Iterator[list[str]], parsers):
         nrparser = NamedRowsParser()
         for row in csv_reader:
             try:
@@ -260,7 +260,7 @@ class InteractiveBrokersReportParser:
             else:
                 raise Exception(f'Unknown data {row}')
 
-    def _parse_instrument_information(self, f: Dict[str, str]):
+    def _parse_instrument_information(self, f: dict[str, str]):
         self._tickers.put(
             symbol=f['Symbol'],
             conid=f['Conid'],
@@ -269,7 +269,7 @@ class InteractiveBrokersReportParser:
             multiplier=int(f['Multiplier']),
         )
 
-    def _parse_trades(self, f: Dict[str, str]):
+    def _parse_trades(self, f: dict[str, str]):
         ticker_kind = _parse_tickerkind(f['Asset Category'])
         if ticker_kind == TickerKind.Forex:
             logging.warning(f'Skipping FOREX trade (not supported yet), your final report may be incorrect! {f}')
@@ -293,7 +293,7 @@ class InteractiveBrokersReportParser:
             fee=Money(f['Comm/Fee'], currency),
         ))
 
-    def _parse_withholding_tax(self, f: Dict[str, str]):
+    def _parse_withholding_tax(self, f: dict[str, str]):
         div_symbol, div_type = _parse_dividend_description(f['Description'])
         ticker = self._tickers.get_ticker(div_symbol, TickerKind.Stock)
         date = _parse_date(f['Date'])
@@ -321,7 +321,7 @@ class InteractiveBrokersReportParser:
         if not found:
             logging.warning(f'dividend not found for WHT {ticker} on {date} ({f=})')
 
-    def _parse_dividends(self, f: Dict[str, str]):
+    def _parse_dividends(self, f: dict[str, str]):
         div_symbol, div_type = _parse_dividend_description(f['Description'])
         ticker = self._tickers.get_ticker(div_symbol, TickerKind.Stock)
         date = _parse_date(f['Date'])
@@ -349,27 +349,27 @@ class InteractiveBrokersReportParser:
             tax=Money(0, amount.currency),
         ))
 
-    def _parse_deposits(self, f: Dict[str, str]):
+    def _parse_deposits(self, f: dict[str, str]):
         currency = Currency.parse(f['Currency'])
         date = _parse_date(f['Settle Date'])
         amount = Money(f['Amount'], currency)
         self._deposits_and_withdrawals.append((date, amount))
 
-    def _parse_fees(self, f: Dict[str, str]):
+    def _parse_fees(self, f: dict[str, str]):
         currency = Currency.parse(f['Currency'])
         date = _parse_date(f['Date'])
         amount = Money(f['Amount'], currency)
         description = f"{f['Subtitle']} - {f['Description']}"
         self._fees.append(Fee(date, amount, description))
 
-    def _parse_interests(self, f: Dict[str, str]):
+    def _parse_interests(self, f: dict[str, str]):
         currency = Currency.parse(f['Currency'])
         date = _parse_date(f['Date'])
         amount = Money(f['Amount'], currency)
         description = f['Description']
         self._interests.append(Interest(date, amount, description))
 
-    def _parse_cash_report(self, f: Dict[str, str]):
+    def _parse_cash_report(self, f: dict[str, str]):
         currency_code = f['Currency']
         if currency_code != 'Base Currency Summary':
             currency = Currency.parse(currency_code)

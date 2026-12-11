@@ -1,5 +1,5 @@
-from investments.currency import Currency
 from investments.calculators import compute_total_cost
+from investments.currency import Currency
 from investments.money import Money
 
 

@@ -1,6 +1,7 @@
 import datetime
 from collections import defaultdict
-from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Tuple
+from collections.abc import Iterable
+from typing import Any, NamedTuple
 
 from investments.calculators import compute_total_cost
 from investments.money import Money
@@ -28,7 +29,7 @@ class FinishedTrade(NamedTuple):
     fee_per_piece: Money
 
     @property
-    def fields(self) -> Tuple[str, ...]:
+    def fields(self) -> tuple[str, ...]:
         return self._fields
 
 
@@ -39,8 +40,8 @@ class PortfolioElement(NamedTuple):
 
 class TradesAnalyzer:
     def __init__(self, trades: Iterable[Trade]):
-        self._finished_trades: List[FinishedTrade] = []
-        self._portfolio: List[PortfolioElement] = []
+        self._finished_trades: list[FinishedTrade] = []
+        self._portfolio: list[PortfolioElement] = []
         self.analyze_trades(trades)
 
     def analyze_trades(self, trades: Iterable[Trade]):
@@ -97,11 +98,11 @@ class TradesAnalyzer:
         self._portfolio = [PortfolioElement(quantity=element['quantity'], ticker=element['ticker']) for element in active_trades.unmatched()]
 
     @property
-    def finished_trades(self) -> List[FinishedTrade]:
+    def finished_trades(self) -> list[FinishedTrade]:
         return self._finished_trades
 
     @property
-    def final_portfolio(self) -> List[PortfolioElement]:
+    def final_portfolio(self) -> list[PortfolioElement]:
         return self._portfolio
 
 
@@ -132,7 +133,7 @@ class _TradesFIFO:
             'quantity': quantity,
         })
 
-    def match(self, quantity: int, ticker: Ticker) -> Tuple[Optional[Trade], int]:
+    def match(self, quantity: int, ticker: Ticker) -> tuple[Trade | None, int]:
         """
         Try to match trade.
 
@@ -162,7 +163,7 @@ class _TradesFIFO:
 
         return front['trade'], q
 
-    def unmatched(self) -> List[Dict[str, Any]]:
+    def unmatched(self) -> list[dict[str, Any]]:
         """
         Return basic information about unmatched trades (final portfolio).
 

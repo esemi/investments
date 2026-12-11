@@ -1,7 +1,6 @@
 import datetime
 import re
-import xml.etree.ElementTree as ET  # noqa:N817
-from typing import List, Optional
+import xml.etree.ElementTree as ET
 
 from investments.currency import Currency
 from investments.dividend import Dividend
@@ -53,7 +52,7 @@ class TickersStorageFR:
                 assert grn not in self._grn_to_ticker
                 self._grn_to_ticker[grn] = ticker
 
-    def get(self, grn: Optional[str] = None, isin: Optional[str] = None, name: Optional[str] = None) -> Ticker:
+    def get(self, grn: str | None = None, isin: str | None = None, name: str | None = None) -> Ticker:
         if grn is not None:
             return self._grn_to_ticker[grn]
 
@@ -83,15 +82,15 @@ class OpenBrokerFRParser:
         self._tickers = TickersStorageFR(dividends_name_to_ticker)
 
     @property
-    def trades(self) -> List:
+    def trades(self) -> list:
         return self._trades
 
     @property
-    def dividends(self) -> List:
+    def dividends(self) -> list:
         return self._dividends
 
     @property
-    def deposits_and_withdrawals(self) -> List:
+    def deposits_and_withdrawals(self) -> list:
         return self._deposits_and_withdrawals
 
     def parse_xml(self, xml_file_name: str):
@@ -265,7 +264,7 @@ class OpenBrokerFRParser:
             assert float(int(qnty)) == qnty
 
             ticker = self._tickers.get(
-                grn=f['security_grn_code'] if 'security_grn_code' in f else None,
+                grn=f.get('security_grn_code', None),
                 name=f['security_name'],
             )
             if ticker.kind == TickerKind.Bond:
