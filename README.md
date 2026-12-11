@@ -6,7 +6,7 @@
 Изначально форк [cdump/investments](https://github.com/cdump/investments), сейчас развивается отдельно: поддержка налогового резидентства Чехии (`--country cz`) и прочие доработки.
 
 ## Установка/обновление
-Нужен Python 3.12+ и [pipx](https://pipx.pypa.io/stable/installation/):
+Нужен Python 3.14+ и [pipx](https://pipx.pypa.io/stable/installation/):
 ```
 $ pipx install git+https://github.com/esemi/investments.git
 ```

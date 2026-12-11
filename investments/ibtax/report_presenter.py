@@ -4,7 +4,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Iterable, List, Optional, Union
 
-import pandas  # type: ignore
+import pandas
 from tabulate import tabulate
 from weasyprint import CSS, HTML  # type: ignore
 
@@ -14,8 +14,13 @@ from investments.money import Money
 from investments.trades_fifo import PortfolioElement
 
 
+def sum_decimal(column: pandas.Series) -> Decimal:
+    """Sum of object-dtype column with Decimal values (pandas typing treats it as float)."""
+    return Decimal(column.sum())
+
+
 def apply_round_for_dataframe(source: pandas.DataFrame, columns: Iterable, digits: int = 2) -> pandas.DataFrame:
-    source[list(columns)] = source[list(columns)].applymap(
+    source[list(columns)] = source[list(columns)].map(
         lambda x: x.round(digits=digits) if isinstance(x, Money) else round(x, digits),
     )
     return source
@@ -314,7 +319,13 @@ class NdflDetailsReportPresenter(ReportPresenter):
         if interests is not None:
             self._append_interests_report(interests, year)
 
-    def _append_summary(self, income: Decimal = None, expense: Decimal = None, total_tax: int = 0, paid_tax: int = 0):
+    def _append_summary(
+        self,
+        income: Optional[Decimal] = None,
+        expense: Optional[Decimal] = None,
+        total_tax: Decimal | int = 0,
+        paid_tax: Decimal | int = 0,
+    ):
         if income is None:
             income = Decimal(0)
         if expense is None:
@@ -446,7 +457,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
 
         self._append_sub_header('Прочие расходы на ведение счёта')
         self._append_table(feed_presenter, headers=columns)
-        expenses_summary = feed_presenter['raw_amount_local'].sum()
+        expenses_summary = sum_decimal(feed_presenter['raw_amount_local'])
         self._append_paragraph('Общая сумма доходов: 0 рублей')
         self._append_paragraph(f'Общая сумма расходов: {expenses_summary} рублей')
         self._append_paragraph(f'Финансовый результат: {expenses_summary * -1} рублей')
@@ -488,7 +499,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
         ]
         self._append_sub_header('Детализация')
         self._append_table(interests_presenter, headers=columns)
-        self._append_summary(income=interests_presenter['raw_amount_local'].sum(), total_tax=interests_presenter['total_tax'].sum())
+        self._append_summary(income=sum_decimal(interests_presenter['raw_amount_local']), total_tax=sum_decimal(interests_presenter['total_tax']))
 
     def _append_dividends_report(self, dividends: pandas.DataFrame, year: int):
         dividends_by_year = self.filter_by_year(dividends, year)
@@ -530,7 +541,7 @@ class NdflDetailsReportPresenter(ReportPresenter):
         self._append_table(dividends_presenter, headers=columns)
 
         self._append_summary(
-            income=dividends_presenter['raw_amount_local'].sum(),
-            total_tax=dividends_presenter['total_tax'].sum(),
-            paid_tax=dividends_presenter['total_tax'].sum() - dividends_presenter['unpaid_tax'].sum(),
+            income=sum_decimal(dividends_presenter['raw_amount_local']),
+            total_tax=sum_decimal(dividends_presenter['total_tax']),
+            paid_tax=sum_decimal(dividends_presenter['total_tax']) - sum_decimal(dividends_presenter['unpaid_tax']),
         )

@@ -78,10 +78,10 @@ class TickersStorage:
         assert self._conid_to_ticker[conid] == ticker
 
         description_ticker = self._description_to_ticker.get(description)
-        if description_ticker is not None:
-            assert description_ticker == ticker
-        else:
+        if description_ticker is None:
             self._description_to_ticker[description] = ticker
+        else:
+            assert description_ticker == ticker
 
         assert self._multipliers[ticker] == multiplier
 

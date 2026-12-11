@@ -2,7 +2,7 @@ import datetime
 import os
 from typing import Optional
 
-import pandas  # type: ignore
+import pandas
 
 
 class DataFrameCache:
@@ -26,7 +26,7 @@ class DataFrameCache:
         except FileNotFoundError:
             return None
 
-        if (datetime.datetime.utcnow() - datetime.datetime.utcfromtimestamp(mtime)) > self._ttl:
+        if (datetime.datetime.now(datetime.UTC) - datetime.datetime.fromtimestamp(mtime, datetime.UTC)) > self._ttl:
             return None
         return pandas.read_pickle(self._cache_file)
 

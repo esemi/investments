@@ -4,7 +4,7 @@ import os
 import sys
 from typing import List
 
-import pandas  # type: ignore
+import pandas
 from frozendict import frozendict  # type: ignore
 
 from investments.calculators import compute_total_cost
@@ -65,7 +65,7 @@ def prepare_trades_report(
     )
     df['profit'] = df['total']
     profit = df.groupby('N')['profit'].sum().reset_index().set_index('N')
-    df = df.join(profit, how='left', on='N', lsuffix='_delete')
+    df = df.join(profit, how='left', on='N', suffixes=('_delete', ''))
     df.loc[~df.index.isin(df.groupby('N')[trade_date_column].idxmax()), 'profit'] = 0
 
     empty_amount = Money(0, currency_converter.base_currency)
@@ -79,10 +79,10 @@ def prepare_trades_report(
         )
         df['profit_local'] = df['total_local']
         profit_local = df.groupby('N')['profit_local'].sum().reset_index().set_index('N')
-        df = df.join(profit_local, how='left', on='N', lsuffix='_delete')
-        df.drop(columns=['profit_local_delete'], axis=0, inplace=True)
+        df = df.join(profit_local, how='left', on='N', suffixes=('_delete', ''))
+        df = df.drop(columns=['profit_local_delete'])
 
-        df.loc[~df.index.isin(df.groupby('N')[trade_date_column].idxmax()), 'profit_local'] = empty_amount
+        df.loc[~df.index.isin(df.groupby('N')[trade_date_column].idxmax()), 'profit_local'] = empty_amount  # type: ignore[call-overload]
 
     else:
         df['rate'] = df['settle_rate']
@@ -128,8 +128,8 @@ def prepare_fees_report(fees: List[Fee], currency_converter: currency_rates.Exch
 
     if not verbose:
         df['abs_amount_del'] = df.apply(lambda x: abs(x.amount.amount), axis=1)
-        df.drop_duplicates(subset=[operation_date_column, 'description', 'abs_amount_del'], keep=False, inplace=True)
-        df.drop(columns=['abs_amount_del'], inplace=True)
+        df = df.drop_duplicates(subset=[operation_date_column, 'description', 'abs_amount_del'], keep=False)
+        df = df.drop(columns=['abs_amount_del'])
         df['N'] = range(1, len(df) + 1)
 
     return df

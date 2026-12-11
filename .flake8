@@ -24,32 +24,60 @@ max-arguments = 8
 max-expressions = 15
 
 ignore =
-    S101, # assert
-    D100, # Missing docstring in public module
-    D101, # Missing docstring in public class
-    D102, # Missing docstring in public method
-    D103, # Missing docstring in public function
-    D104, # Missing docstring in public package
-    D105, # Missing docstring in magic method
-    D107, # Missing docstring in __init__
-    DAR101, # Missing parameter(s) in Docstring
-    DAR201, # Missing "Returns" in Docstring
+    # assert
+    S101,
+    # Missing docstring in public module
+    D100,
+    # Missing docstring in public class
+    D101,
+    # Missing docstring in public method
+    D102,
+    # Missing docstring in public function
+    D103,
+    # Missing docstring in public package
+    D104,
+    # Missing docstring in magic method
+    D105,
+    # Missing docstring in __init__
+    D107,
+    # Missing parameter(s) in Docstring
+    DAR101,
+    # Missing "Returns" in Docstring
+    DAR201,
 
-    E800, # commented out code
-    N814, # camelcase imported as constant
-    WPS115, # upper-case constant in a class
-    WPS202, # too many module members
-    WPS218, # too many asserts, useful for tests/
-    WPS226, # Found string constant over-use
-    WPS237, # too complex `f` string
-    WPS301, # dotted raw import
-    WPS305, # f-strings
-    WPS306, # class without a base class
-    WPS317, # multilines
-    WPS318, # Found extra indentation
-    WPS323, # '%' strings, too many false-positives (strptime, ...)
-    WPS420, # allow 'pass' (but also 'global','local' & 'del')
-    WPS421, # allow 'print()' function
-    WPS454, # wrong `raise` exception type: Exception
-    WPS602, # @staticmethod
-    S314, S405, # allow xml.etree.ElementTree
+    # commented out code
+    E800,
+    # camelcase imported as constant
+    N814,
+    # upper-case constant in a class
+    WPS115,
+    # too many module members
+    WPS202,
+    # too many asserts, useful for tests/
+    WPS218,
+    # Found string constant over-use
+    WPS226,
+    # too complex `f` string
+    WPS237,
+    # dotted raw import
+    WPS301,
+    # f-strings
+    WPS305,
+    # class without a base class
+    WPS306,
+    # multilines
+    WPS317,
+    # Found extra indentation
+    WPS318,
+    # '%' strings, too many false-positives (strptime, ...)
+    WPS323,
+    # allow 'pass' (but also 'global','local' & 'del')
+    WPS420,
+    # allow 'print()' function
+    WPS421,
+    # wrong `raise` exception type: Exception
+    WPS454,
+    # @staticmethod
+    WPS602,
+    # allow xml.etree.ElementTree
+    S314, S405,

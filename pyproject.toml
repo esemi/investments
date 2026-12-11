@@ -1,44 +1,48 @@
-[tool.poetry]
+[project]
 name = "investments-cz"
 version = "0.1.26"
 description = "Analysis of Interactive Brokers reports for tax reporting in Russia and Czech Republic"
 license = "MIT"
+license-files = ["LICENSE.txt"]
 authors = [
-    "Simon <spam@esemi.ru>",
-    "Maxim Andreev <andreevmaxim@gmail.com>",
+    { name = "Simon", email = "spam@esemi.ru" },
+    { name = "Maxim Andreev", email = "andreevmaxim@gmail.com" },
 ]
 readme = "README.md"
-repository = "https://github.com/esemi/investments"
-packages = [{ include = "investments" }]
+requires-python = ">=3.14,<4"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
-    "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3 :: Only",
     "Topic :: Office/Business :: Financial :: Accounting",
-    "Topic :: Office/Business :: Financial :: Investment"
+    "Topic :: Office/Business :: Financial :: Investment",
+]
+dependencies = [
+    "requests>=2.34.2,<3",
+    "tabulate>=0.10.0,<0.11",
+    "aiomoex>=2.2.0,<3",
+    "weasyprint>=70.0",
+    "frozendict>=2.5.1,<3",
+    "pandas>=3.1.2,<4",
 ]
 
-[tool.poetry.scripts]
+[project.urls]
+Repository = "https://github.com/esemi/investments"
+
+[project.scripts]
 ibtax = "investments.ibtax.ibtax:main"
 ibdds = "investments.ibdds.ibdds:main"
 
-[tool.poetry.dependencies]
-python = "^3.12"
-requests = "^2.27.1"
-tabulate = "^0.8.9"
-aiomoex = "^2.0.0"
-WeasyPrint = "^52.4"
-frozendict = "^2.3.0"
-pandas = "^2.3.3"
+[tool.poetry]
+packages = [{ include = "investments" }]
 
-[tool.poetry.dev-dependencies]
-pytest = "^8.3"
-mypy = "^0.931"
-wemake-python-styleguide = "^0.16.0"
-types-requests = "^2.27.3"
-types-tabulate = "^0.8.5"
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.2.0"
+mypy = "^2.4.1"
+wemake-python-styleguide = "^1.9.0"
+types-requests = "^2.33.0"
+types-tabulate = "^0.10.0"
+pandas-stubs = "^3.1.2"
 
 [build-system]
-requires = ["poetry-core>=1.0.0"]
+requires = ["poetry-core>=2.0.0"]
 build-backend = "poetry.core.masonry.api"

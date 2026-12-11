@@ -7,9 +7,9 @@
 import abc
 import datetime
 import logging
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, cast
 
-import pandas  # type: ignore
+import pandas
 
 from investments.currency import Currency
 from investments.data_providers.cache import DataFrameCache
@@ -22,7 +22,7 @@ class ExchangeRatesInt(abc.ABC):
     _cache_dir: Optional[str]
     _frames_loaded: Dict[str, pandas.DataFrame]
 
-    def __init__(self, year_from: int = 2000, cache_dir: str = None, sandbox_mode: bool = False):
+    def __init__(self, year_from: int = 2000, cache_dir: Optional[str] = None, sandbox_mode: bool = False):
         self._year_from = year_from
         self._cache_dir = cache_dir
         self._sandbox_mode = sandbox_mode
@@ -58,7 +58,7 @@ class ExchangeRatesInt(abc.ABC):
         rates = self._frames_loaded.get(currency.name)
         assert rates is not None
 
-        return rates.loc[dt].item()
+        return cast(Money, rates.at[pandas.Timestamp(dt), 'rate'])
 
     def load_rates(self, currency: Currency):
         """Загружаем курс запрошенной валюты из кеша или с источника."""
@@ -78,10 +78,11 @@ class ExchangeRatesInt(abc.ABC):
 
         rates_data = self._load_rates(currency)
         df = pandas.DataFrame(rates_data, columns=['date', 'rate'])
-        df.set_index(['date'], inplace=True)
-        today = datetime.datetime.utcnow().date()
+        df = df.set_index('date')
+        df.index = pandas.to_datetime(df.index)
+        today = datetime.datetime.now(datetime.UTC).date()
         df = df.reindex(pandas.date_range(df.index.min(), today))
-        df['rate'].fillna(method='pad', inplace=True)
+        df['rate'] = df['rate'].ffill()
 
         cache.put(df)
         self._frames_loaded[frame_key] = df

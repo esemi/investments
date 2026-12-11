@@ -4,7 +4,7 @@ from typing import Optional
 
 import aiohttp
 import aiomoex  # type: ignore
-import pandas  # type: ignore
+import pandas
 
 from investments.data_providers.cache import DataFrameCache
 from investments.ticker import Ticker
@@ -19,27 +19,27 @@ async def async_get_board_candles(ticker: Ticker, cache_dir: Optional[str], star
     if df is not None:
         return df
 
-    async with aiohttp.ClientSession(conn_timeout=10) as session:
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(connect=10)) as session:
         engine, market, board = '', '', ''
 
         resp = await aiomoex.find_securities(session, ticker.symbol, columns=('secid', 'name', 'group', 'primary_boardid'))
         for x in resp:
             if x['secid'] != ticker.symbol:
                 continue
-            engine, market = x['group'].split('_')
-            board = x['primary_boardid']
+            engine, market = str(x['group']).split('_')
+            board = str(x['primary_boardid'])
 
         if engine == '':
             raise Exception(f'unknown ticker {ticker}')
 
         rdata = await aiomoex.get_board_candles(session, ticker.symbol, start=start, end=end, interval=interval, engine=engine, market=market, board=board)
         df = pandas.DataFrame(rdata)
-        df.set_index('begin', inplace=True)
-        df.drop(['value'], axis=1, inplace=True)
+        df = df.set_index('begin')
+        df = df.drop(columns=['value'])
 
         cache.put(df)
         return df
 
 
-def get_board_candles(ticker: Ticker, cache_dir: str = None, start='2016-01-01', end=None, interval=24):
+def get_board_candles(ticker: Ticker, cache_dir: Optional[str] = None, start='2016-01-01', end=None, interval=24):
     return asyncio.run(async_get_board_candles(ticker, cache_dir, start, end, interval))

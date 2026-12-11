@@ -29,7 +29,7 @@ class ExchangeRatesCZK(ExchangeRatesInt):
         source_url_template = 'https://www.cnb.cz/en/financial-markets/foreign-exchange-market/central-bank-exchange-rate-fixing/central-bank-exchange-rate-fixing/year.txt?year=%d'
 
         rates_data: List[Tuple[datetime.date, Money]] = []
-        for year in range(self._year_from, datetime.datetime.utcnow().year + 1):
+        for year in range(self._year_from, datetime.datetime.now(datetime.UTC).year + 1):
             response = requests.get(source_url_template % year)
             response.raise_for_status()
             rates_data += self._parse_rates(currency, response.text)

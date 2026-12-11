@@ -26,7 +26,7 @@ class ExchangeRatesRUB(ExchangeRatesInt):
 
     def _load_rates(self, currency: Currency) -> List[Tuple[datetime.date, Money]]:
         """Загружаем курс запрошенной валюты из кеша или с cbr.ru."""
-        end_date = (datetime.datetime.utcnow() + datetime.timedelta(days=1)).strftime('%d/%m/%Y')
+        end_date = (datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=1)).strftime('%d/%m/%Y')
         r = requests.get(f'https://www.cbr.ru/scripts/XML_dynamic.asp?date_req1=01/01/{self._year_from}&date_req2={end_date}&VAL_NM_RQ={currency.cbr_code}')
 
         tree = ET.fromstring(r.text)

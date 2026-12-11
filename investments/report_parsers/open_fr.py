@@ -37,7 +37,12 @@ class TickersStorageFR:
     def put(self, *, symbol: str, kind: TickerKind, name: str, isin: str, grn: str):
         name = name.strip().lower()
         ticker = Ticker(symbol, kind)
-        if ticker not in self._tickers:
+        if ticker in self._tickers:
+            assert self._name_to_ticker[name] == ticker
+            assert self._isin_to_ticker[isin] == ticker
+            if grn != '':
+                assert self._grn_to_ticker[grn] == ticker
+        else:
             self._tickers.add(ticker)
 
             assert name not in self._name_to_ticker
@@ -47,11 +52,6 @@ class TickersStorageFR:
             if grn != '':
                 assert grn not in self._grn_to_ticker
                 self._grn_to_ticker[grn] = ticker
-        else:
-            assert self._name_to_ticker[name] == ticker
-            assert self._isin_to_ticker[isin] == ticker
-            if grn != '':
-                assert self._grn_to_ticker[grn] == ticker
 
     def get(self, grn: Optional[str] = None, isin: Optional[str] = None, name: Optional[str] = None) -> Ticker:
         if grn is not None:
@@ -104,7 +104,7 @@ class OpenBrokerFRParser:
         self._dividends.sort(key=lambda x: x.date)
         self._deposits_and_withdrawals.sort(key=lambda x: x[0])
 
-    def _parse_tickers(self, xml_tree: ET.ElementTree):
+    def _parse_tickers(self, xml_tree: ET.ElementTree[ET.Element]):
         for rec in xml_tree.findall('spot_portfolio_security_params/item'):
             f = rec.attrib
             if 'ticker' not in f and f['isin'] == 'JE00B5BCW814':
@@ -201,7 +201,7 @@ class OpenBrokerFRParser:
 
         raise Exception(f'unsupported description {f}')
 
-    def _parse_non_trade_operations(self, xml_tree: ET.ElementTree):
+    def _parse_non_trade_operations(self, xml_tree: ET.ElementTree[ET.Element]):
         bonds_redemption = {}
 
         for rec_non_trade in xml_tree.findall('spot_non_trade_security_operations/item'):
@@ -258,7 +258,7 @@ class OpenBrokerFRParser:
 
         assert not bonds_redemption, 'not empty'
 
-    def _parse_trades(self, xml_tree: ET.ElementTree):
+    def _parse_trades(self, xml_tree: ET.ElementTree[ET.Element]):
         for rec in xml_tree.findall('spot_main_deals_conclusion/item'):
             f = rec.attrib
             qnty = -1 * float(f['sell_qnty']) if 'sell_qnty' in f else float(f['buy_qnty'])
