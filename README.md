@@ -147,6 +147,8 @@ $ %apply u changes here%
 
 $ poetry run ibtax # run updated version
 $ poetry run pytest
+$ poetry run ruff check investments tests && poetry run ruff format investments tests
+$ poetry run mypy investments
 ```
 
 Проект ставится в окружение poetry в editable-режиме. Если в этом же окружении оказался пакет `investments` с PyPI,
