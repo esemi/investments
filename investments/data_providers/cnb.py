@@ -8,6 +8,7 @@
 
 import datetime
 from decimal import Decimal
+from typing import ClassVar
 
 import requests
 
@@ -17,6 +18,9 @@ from investments.money import Money
 
 
 class ExchangeRatesCZK(ExchangeRatesInt):
+    # IB reports offshore yuan as CNH, ČNB publishes it as CNY
+    _cnb_codes: ClassVar[dict[Currency, str]] = {Currency.CNH: 'CNY'}
+
     @property
     def base_currency(self) -> Currency:
         return Currency.CZK
@@ -29,7 +33,7 @@ class ExchangeRatesCZK(ExchangeRatesInt):
 
         rates_data: list[tuple[datetime.date, Money]] = []
         for year in range(self._year_from, datetime.datetime.now(datetime.UTC).year + 1):
-            response = requests.get(source_url_template % year)
+            response = requests.get(source_url_template % year, timeout=30)
             response.raise_for_status()
             rates_data += self._parse_rates(currency, response.text)
 
@@ -43,7 +47,7 @@ class ExchangeRatesCZK(ExchangeRatesInt):
             fields = row.split('|')
 
             if fields[0] == 'Date':
-                currency_rate_index, currency_rate_factor = parse_rate_properties(fields, currency.name)
+                currency_rate_index, currency_rate_factor = parse_rate_properties(fields, self._cnb_codes.get(currency, currency.name))
 
             elif currency_rate_index is not None and currency_rate_factor is not None:
                 rate_date = datetime.datetime.strptime(fields[0], '%d.%m.%Y').date()

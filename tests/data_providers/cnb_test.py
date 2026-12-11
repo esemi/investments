@@ -167,3 +167,11 @@ Date|1 AUD|1 BGN|1 BRL|1 CAD|1 CHF|1 CNY|1 DKK|1 EUR|1 GBP|1 HKD|1 HRK|100 HUF|1
     assert eur_rates[0][1] == Money('24.820', Currency.CZK)
     assert eur_rates[5][0].day == 10
     assert eur_rates[5][1] == Money('24.360', Currency.CZK)
+
+
+def test_parse_rates_cnh_as_cny():
+    source = 'Date|1 AUD|1 CNY|100 JPY\n02.01.2026|14.123|3.051|15.250\n'
+
+    rates = ExchangeRatesCZK()._parse_rates(Currency.CNH, source)
+
+    assert rates == [(datetime(2026, 1, 2).date(), Money('3.051', Currency.CZK))]
