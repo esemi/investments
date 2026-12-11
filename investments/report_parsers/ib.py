@@ -236,6 +236,10 @@ class InteractiveBrokersReportParser:
                 continue
             if f['TransactionType'] == 'TradeCancel':
                 continue
+            if f['AssetClass'] == 'CASH':
+                # forex trades are skipped in activity report, settle dates are useless for them
+                # and IB may report several orders at the same second with different settle dates
+                continue
 
             self._settle_dates.put(
                 f['Symbol'],

@@ -360,3 +360,18 @@ def test_group_confirmation_reports_by_order_id():
     assert {'1784592333', '1786706570', '1831441961'} == {i.order_id for i in p._settle_dates._settle_data.values()}
     assert p._settle_dates.get_date('DXETd', _parse_datetime('2021-03-04,07:15:50')) == _parse_date('2021-03-09')
     assert p._settle_dates.get_date('DXETd', _parse_datetime('2021-03-03,10:32:45')) == _parse_date('2021-03-05')
+
+
+def test_confirmation_report_skips_forex():
+    p = InteractiveBrokersReportParser()
+    lines = [
+        '"AssetClass","Symbol","TransactionType","OrderID","Date/Time","SettleDate","LevelOfDetail"',
+        '"CASH","EUR.USD","ExchTrade","100","2026-02-03,10:14:13","2026-02-05","EXECUTION"',
+        '"CASH","EUR.USD","ExchTrade","101","2026-02-03,10:14:13","2026-02-04","EXECUTION"',
+        '"STK","SGOL","ExchTrade","102","2026-07-02,12:36:23","2026-07-06","EXECUTION"',
+    ]
+
+    p._parse_trade_confirmation_csv(csv.reader(lines, delimiter=','))
+
+    assert len(p._settle_dates) == 1
+    assert p._settle_dates.get_date('SGOL', _parse_datetime('2026-07-02,12:36:23')) == _parse_date('2026-07-06')
