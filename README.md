@@ -1,13 +1,30 @@
 # Investments
-Библиотека для анализа брокерских отчетов + утилиты для подготовки налоговой отчетности
+Библиотека для анализа брокерских отчетов + утилиты для подготовки налоговой отчетности (РФ и Чехия)
 
-![Tests status](https://github.com/cdump/investments/workflows/tests/badge.svg)
+![Tests status](https://github.com/esemi/investments/workflows/tests/badge.svg)
+
+Изначально форк [cdump/investments](https://github.com/cdump/investments), сейчас развивается отдельно: поддержка налогового резидентства Чехии (`--country cz`) и прочие доработки.
 
 ## Установка/обновление
+Нужен Python 3.12+ и [pipx](https://pipx.pypa.io/stable/installation/):
 ```
-$ pip3 install investments --upgrade --user
+$ pipx install git+https://github.com/esemi/investments.git
 ```
-Или с помощью [poetry](https://python-poetry.org/)
+Обновление:
+```
+$ pipx upgrade investments-cz
+```
+Конкретная версия (тег или ветка):
+```
+$ pipx install --force git+https://github.com/esemi/investments.git@<tag>
+```
+
+После установки доступны команды `ibtax` и `ibdds`.
+
+> **Внимание:** пакет `investments` на PyPI — это оригинальный проект cdump, в нём нет `--country cz`.
+> Не ставьте его через `pip install investments`: оба пакета используют один и тот же модуль `investments`
+> и затирают друг друга, если оказываются в одном окружении. pipx ставит каждую утилиту в отдельное окружение,
+> поэтому конфликта нет.
 
 ## Утилита ibtax
 Расчет прибыли Interactive Brokers для уплаты налогов для резидентов РФ
@@ -40,7 +57,7 @@ $ pip3 install investments --upgrade --user
 
 ### Запуск
 ```
-$ python3 -m investments.ibtax --activity-reports-dir /path/to/activity/dir --confirmation-reports-dir /path/to/confirmation/dir
+$ ibtax --activity-reports-dir /path/to/activity/dir --confirmation-reports-dir /path/to/confirmation/dir
 ```
 Отчеты `activity` & `confirmation` должны:
 - быть выгружены из IB в формате CSV
@@ -48,22 +65,22 @@ $ python3 -m investments.ibtax --activity-reports-dir /path/to/activity/dir --co
 
 #### Просмотр неокругленных цифр в расчётах
 ```
-$ python3 -m investments.ibtax --verbose ...
+$ ibtax --verbose ...
 ```
 
 #### Экспорт отчёта в pdf файл
 ```
-$ python3 -m investments.ibtax --save-to /path/to/ibtax-report.pdf ...
+$ ibtax --save-to /path/to/ibtax-report.pdf ...
 ```
 
 #### Подготовка пояснительной записки с расчётами для подачи 3-НДФЛ
 ```
-$ python3 -m investments.ibtax --years=2020 --report-type ndfl --save-to /path/to/ibtax-report.pdf ...
+$ ibtax --years=2020 --report-type ndfl --save-to /path/to/ibtax-report.pdf ...
 ```
 
 #### Просмотр отчёта адаптированного для резидентов Чешской Республики
 ```
-$ python3 -m investments.ibtax --country cz ...
+$ ibtax --country cz ...
 ```
 
 
@@ -78,7 +95,7 @@ $ python3 -m investments.ibtax --country cz ...
 
 ### Запуск
 ```
-$ python3 -m investments.ibdds --activity-report-filepath /path/to/activity/report.csv
+$ ibdds --activity-report-filepath /path/to/activity/report.csv
 ```
 Отчет `activity` должен:
 - быть выгружен из IB в формате CSV
@@ -113,11 +130,11 @@ $ python3 -m investments.ibdds --activity-report-filepath /path/to/activity/repo
 
 ## Разворачивание проекта для внесения изменений
 
-- Install [poetry](https://python-poetry.org/docs/#installation)
+- Install [poetry](https://python-poetry.org/docs/#installation) 2.x
 - Clone & modify & run
 
 ```
-$ git clone https://github.com/cdump/investments
+$ git clone https://github.com/esemi/investments
 
 $ cd investments
 
@@ -129,4 +146,12 @@ ibtax: error: the following arguments are required: --activity-reports-dir, --co
 $ %apply u changes here%
 
 $ poetry run ibtax # run updated version
+$ poetry run pytest
 ```
+
+Проект ставится в окружение poetry в editable-режиме. Если в этом же окружении оказался пакет `investments` с PyPI,
+снесите его (`pip uninstall investments`) и повторите `poetry install`.
+
+## Релиз
+Пуш тега вида `X.Y.Z` запускает GitHub Actions: тесты, сборка wheel и GitHub Release с артефактами.
+В PyPI пакет не публикуется.
